@@ -1,0 +1,131 @@
+# STAGE SELECT — plano
+
+> Pasta do projeto: `stage-select/`. O protótipo continua em `../torre-de-musgo/`
+> (`index.html`), a
+> prova de conceito: uma foto fixa virou um palco de luta com 7 camadas de parallax.
+
+## A ideia em uma frase
+
+Você sobe qualquer imagem e ela vira um cenário de game em pixel art, em camadas
+que se mexem em velocidades diferentes, com vida própria (nuvens, água, vapor,
+plateia), pronto para ver, gravar como GIF ou levar para um engine.
+
+## O que o protótipo já provou
+
+| Etapa | Como foi feito na Torre de Musgo | O que falta para qualquer imagem |
+|---|---|---|
+| Resolução | 384×224 fixo | presets (CPS, Neo Geo, SNES, Mega Drive, Game Boy) |
+| Paleta | k-means de 24 cores + empurrão de matiz | presets de console, quantidade ajustável, OKLab |
+| Separar o céu | flood fill por cor clara e pouco saturada | funcionar com céu escuro, noite, interior sem céu |
+| Camadas | 1 camada da foto + 6 pintadas por código | cortar a própria foto em várias camadas por profundidade |
+| Alargar o palco | laterais de musgo pintadas na paleta | pintura das laterais que combine com qualquer cena |
+| Chão | lajes procedurais com line-scroll | chão tirado da base da foto, ou texturas por tema |
+| Vida | vapor, gotas, cipós, esporos, plateia em posições fixas | colocar automático + editor para ajustar |
+
+## Como vai funcionar (pipeline)
+
+1. **Entrada.** Arrastar, colar ou escolher arquivo. Tudo roda no navegador, a
+   imagem nunca sai da máquina.
+2. **Profundidade.** Dois modos:
+   - *Rápido* (padrão): heurísticas do protótipo — céu por flood fill, posição
+     vertical, luminância, saturação, bordas.
+   - *Profundo* (opcional, carregado sob demanda): modelo de profundidade monocular
+     pequeno (Depth Anything V2 Small) via onnxruntime-web com WebGPU, ~25 MB.
+     Gera o mapa de profundidade que corta a imagem em N camadas.
+3. **Corte em camadas.** 3 a 6 faixas de profundidade, cada uma com máscara
+   limpa (sem pixels soltos) e contorno. Os buracos que ficam atrás de uma
+   camada cortada são preenchidos (difusão de borda + textura copiada da vizinhança).
+4. **Pixelização.** Reduz para a resolução escolhida, extrai a paleta (ou aplica
+   a de um console), dithering (nenhum, Bayer, Floyd–Steinberg), luz de contorno
+   no alto das formas.
+5. **Montagem do palco.** Alarga cada camada para cobrir o curso da câmera
+   (espelho suave + pintura procedural nas cores da cena), gera o chão em
+   line-scroll e a moldura da frente.
+6. **Vida.** Detecção simples por cor e região: céu → nuvens e pássaros; água →
+   brilho por ciclo de paleta; vegetação → balanço; luzes → piscar; mais
+   partículas a escolher (chuva, neve, vapor, esporos, faíscas) e plateia.
+7. **Saída.** Ver em tela cheia, gravar loop, exportar camadas.
+
+## Gêneros (templates)
+
+- **Luta** (primeiro): câmera horizontal curta, chão em line-scroll, plateia.
+- **Side-scroller**: camadas que repetem sem emenda, loop infinito.
+- **Shmup vertical**: rolagem de cima para baixo, camadas empilhadas.
+- **Beat 'em up**: corredor longo com chão largo (depois).
+
+## Editor
+
+- Lista de camadas com velocidade, ligar/desligar, ordem (já existe no protótipo).
+- Limiares de profundidade arrastáveis sobre um histograma.
+- Pincel de máscara para corrigir o que foi para a camada errada.
+- Colocar emissores (vapor, cachoeira, fogo) clicando na cena.
+- Personagem de teste andando e pulando, para sentir a escala do palco.
+- Desfazer/refazer, projeto salvo no navegador.
+
+## Exportação
+
+- GIF e MP4/WebM em loop (WebCodecs).
+- PNG de cada camada + JSON com velocidades e emissores.
+- Cena pronta para Godot (`ParallaxBackground`) e Phaser.
+- HTML único autônomo para publicar o cenário.
+
+## Tecnologia
+
+- HTML + JS puro em módulos, Canvas 2D para desenhar, Web Workers para o
+  processamento pesado (k-means, dithering, máscaras). Sem build, como os outros
+  projetos.
+- onnxruntime-web só no modo profundo, carregado sob demanda.
+- Site estático no GitHub Pages.
+- Testes em Node para as funções puras (paleta, dithering, máscaras), com imagens
+  de amostra fixas e resultados comparados por hash.
+
+## Fases
+
+| Fase | Entrega | Pronto quando |
+|---|---|---|
+| 0 — Base | repo, upload, pipeline do protótipo separado em módulos, 6 imagens de teste (paisagem, cidade, interior, noite, praia, floresta) | qualquer imagem vira o palco da Torre de Musgo sem quebrar |
+| 1 — Laboratório de pixel | presets de resolução e paleta, 3 dithers, antes/depois | as 6 imagens leem como jogo nos 5 presets |
+| 2 — Camadas | heurística generalizada + modo profundo, preenchimento de buracos, pincel de máscara | 4+ camadas limpas nas 6 imagens |
+| 3 — Palco de luta | alargamento, chão, moldura, câmera, personagem de teste | template de luta completo |
+| 4 — Vida | detecção automática + partículas + ciclo de paleta + plateia | cada imagem de teste ganha animação sem ajuste manual |
+| 5 — Mais gêneros | side-scroller em loop, shmup vertical | os 3 templates funcionam com as 6 imagens |
+| 6 — Exportação e lançamento | GIF/vídeo, PNG+JSON, Godot, Pages com galeria de exemplos | site no ar com GIFs |
+
+## Riscos
+
+- **Profundidade em fotos difíceis** (interiores, fotos de tela com reflexo,
+  como a da Torre de Musgo): o pincel de máscara é a saída manual.
+- **Buracos atrás das camadas**: preenchimento simples pode ficar visível;
+  a câmera curta do template de luta esconde a maior parte.
+- **Peso do modelo** no celular: por isso o modo rápido é o padrão.
+- **Direitos de imagem**: a ferramenta roda local e não publica nada; os
+  sprites (plateia, personagem de teste) são genéricos e nossos, sem copiar
+  jogo existente.
+
+## Decisões
+
+1. Nome: **STAGE SELECT** (escolhido em 2026-12-15).
+2. Idioma do site e da interface: inglês, como os últimos projetos (padrão assumido; dá para mudar).
+3. Modo profundo com modelo de IA: continua previsto para a Fase 2, opcional.
+
+## Status
+
+- **Fase 0 — feita.** Pipeline separado em `src/core/` (puro, testado em Node) e
+  `src/stage.js` + `src/render.js` (navegador). Upload por arquivo, arrastar ou colar.
+  Testado com 6 imagens locais (`samples/README.md`): todas viram palco em 80–120 ms.
+  Mudanças em relação ao protótipo: céu achado por crescimento de região (funciona
+  à noite), laterais feitas espelhando a própria imagem em vez de pintura procedural,
+  rampas de cor tiradas das bordas e da base da imagem.
+- Limites conhecidos: nuvem clara colada na borda fica como parte da imagem;
+  chão é sempre de lajes; processamento ainda na thread principal.
+
+## Opções de nome
+
+- **STAGE SELECT** — a tela de escolha de fase dos arcades; você "seleciona" a sua foto como fase.
+- **BACKLOT** — o terreno do estúdio onde ficam os cenários; foto entra, cenário sai.
+- **PARALLAX PRESS** — prensa que achata a foto em camadas.
+- **LAYER CAKE** — a imagem fatiada em camadas.
+- **INSERT STAGE** — trocadilho com "insert coin".
+- **DEPTH CHARGE** — a profundidade da foto carregando o cenário.
+- **SCROLLWORK** — rolagem + ornamento.
+- **CENÁRIO** — direto, em português.
