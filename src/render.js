@@ -19,8 +19,11 @@ function person(g, x, y, o, t) {
   else { P(o.body, -3, hy - 1, 7, 2); P(o.body, -3, hy, 1, 4); P(o.body, 3, hy, 1, 4); }
 }
 
-/** Draw the stage. on: { [layerId]: boolean }. L: which layer set (quantized or raw). */
-export function draw(g, S, cam, t, on, L = S.layers) {
+/**
+ * Draw the stage. on: { [layerId]: boolean }. L: which layer set (quantized or raw).
+ * hooks: { front(g), over(g) } draw fighters before the front frame and a HUD on top.
+ */
+export function draw(g, S, cam, t, on, L = S.layers, hooks = null) {
   const G = S.G, { W, H, FLOOR, MID_Y } = G, hk = H / 224;
   g.fillStyle = hex(S.dark); g.fillRect(0, 0, W, H);
 
@@ -53,6 +56,7 @@ export function draw(g, S, cam, t, on, L = S.layers) {
     if (sx < W) { g.fillStyle = Math.sin(t * 2 + s.ph) > .3 ? lit : dim; g.fillRect(sx, sy, 1, 1); }
   }
 
+  hooks?.front?.(g);
   if (on.fg) {
     const F = S.frame, fx = -off(G, cam, 1.3);
     g.fillStyle = hex(S.dark);
@@ -81,15 +85,17 @@ export function draw(g, S, cam, t, on, L = S.layers) {
  * Draw a finished frame onto g: quantized layers, then every pixel remapped to
  * the master palette. split (0…1, optional): left of it shows true colour.
  */
-export function present(g, S, cam, t, on, split, scratch) {
+export function present(g, S, cam, t, on, split, scratch, hooks = null) {
   const { W, H } = S.G;
-  draw(g, S, cam, t, on);
+  draw(g, S, cam, t, on, S.layers, hooks);
+  hooks?.over?.(g);
   const im = g.getImageData(0, 0, W, H);
   S.remap(im.data);
   g.putImageData(im, 0, 0);
   if (split > 0) {
     const sx = scratch.getContext('2d');
-    draw(sx, S, cam, t, on, S.raw);
+    draw(sx, S, cam, t, on, S.raw, hooks);
+    hooks?.over?.(sx);
     const cut = Math.round(W * split);
     g.drawImage(scratch, 0, 0, cut, H, 0, 0, cut, H);
     g.fillStyle = '#fff'; g.fillRect(cut, 0, 1, H);

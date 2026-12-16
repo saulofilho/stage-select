@@ -136,11 +136,25 @@ plateia), pronto para ver, gravar como GIF ou levar para um engine.
   (céu ou camada), desfazer e limpar; edições guardadas em 320×192 e válidas em
   todos os presets. Verificado: 6 imagens × 4 camadas nos dois modos, todas com as
   4 camadas preenchidas; 72 montagens extras sem erro; 21 testes em Node.
+- **Fase 3 — feita.** Template de luta completo: dois lutadores de teste
+  originais (desenhados por código, cores tiradas da paleta do palco, ~96 px
+  em 224 linhas e proporcionais nos outros presets) com andar, pular, agachar,
+  soco e chute, acerto com recuo, faísca, KO e reinício. Ficam no chão na
+  mesma velocidade da linha do chão sob os pés, presos às bordas do palco e a
+  uma tela de distância, sempre virados um para o outro. A câmera segue o meio
+  dos dois. HUD com barras de vida, relógio e nomes. Controle por teclado
+  (setas ou WASD, J soco, K chute), botões na tela e gamepad; parado por 8 s,
+  o CPU assume (modo demonstração). Botões para desligar lutadores e HUD.
+  Verificado: 29 testes em Node (física, alcance dos golpes, soco passa por
+  cima de quem agacha, limites, câmera em todos os presets, poses com pés no
+  chão e ossos do tamanho certo); no navegador, controle, acerto, câmera e
+  Game Boy.
 - Limites conhecidos: nuvem clara colada na borda fica como parte da imagem;
   chão é sempre de lajes; processamento ainda na thread principal;
   no preset Mega Drive a grade de 9 bits junta cores e sobram 10–15 das 24 pedidas;
   a profundidade rápida erra objetos altos e próximos (o capim da foto noturna),
-  o modo IA acerta; o preenchimento é liso, sem textura, e aparece quando a
+  o modo IA acerta; os lutadores não têm defesa nem golpes especiais (são só
+  para sentir a escala); o preenchimento é liso, sem textura, e aparece quando a
   câmera revela muito; o modelo roda na thread principal (a página para ~2 s).
 
 ## Opções de nome

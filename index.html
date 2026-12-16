@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>STAGE SELECT</title>
-<meta name="claude:search" content="STAGE SELECT turns any image into a pixel-art fighting-game stage. Drop or paste a picture and it is cropped to the resolution of a chosen hardware style (arcade, 16-bit consoles, a 4-green handheld), reduced to one palette taken from it with ordered or diffusion dithering, cut into depth layers (fast estimate or an in-browser AI depth model, fixable with a brush), split into sky, image, floor and frame layers that scroll at different speeds, and brought to life with a crowd, clouds and drifting motes. Runs in the browser; the image never leaves the machine.">
+<meta name="claude:search" content="STAGE SELECT turns any image into a pixel-art fighting-game stage. Drop or paste a picture and it is cropped to the resolution of a chosen hardware style (arcade, 16-bit consoles, a 4-green handheld), reduced to one palette taken from it with ordered or diffusion dithering, cut into depth layers (fast estimate or an in-browser AI depth model, fixable with a brush), split into sky, image, floor and frame layers that scroll at different speeds, and brought to life with a crowd, clouds and drifting motes. Two original test fighters walk, jump, punch and kick on it with a following camera and a HUD, to feel the stage's scale. Runs in the browser; the image never leaves the machine.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Work+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -27,7 +27,9 @@ button{font:11px/1 "Press Start 2P",monospace;color:var(--ink);background:var(--
 button:hover{border-color:var(--dim)}
 button:focus-visible,.tile:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#170f1f}
-.hint{font-size:14px;color:var(--dim)}
+.hint{font-size:14px;color:var(--dim);margin:10px 0 0}
+.pad[hidden]{display:none}
+.pad{margin-top:8px}
 .lab{margin-top:22px;padding:16px;background:var(--panel);border:2px solid var(--line);border-radius:6px}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0}
 .lbl{width:6.5em;font-size:15px;color:var(--dim)}
@@ -92,8 +94,15 @@ dt{color:var(--dim)}dd{margin:0}
       <button id="auto" aria-pressed="true">Auto camera</button>
       <button id="anim" aria-pressed="true">Animate</button>
       <button id="compare" aria-pressed="false">Compare</button>
-      <span class="hint">Arrow keys or drag the stage to move the camera.</span>
+      <button id="fight" aria-pressed="true">Fighters</button>
+      <button id="hud" aria-pressed="true">HUD</button>
     </div>
+    <div class="bar pad" id="pad">
+      <button id="jump">Jump</button>
+      <button id="punch">Punch</button>
+      <button id="kick">Kick</button>
+    </div>
+    <p class="hint" id="hint"></p>
     <label class="splitrow" id="splitRow" hidden><span>True colour ◀▶ console</span><input type="range" id="split" min="1" max="99" value="50"></label>
     <section class="lab" aria-label="Pixel lab">
       <h2>Pixel lab</h2>

@@ -16,6 +16,11 @@ speed, with the holes behind them filled. Depth comes from a fast estimate
 through transformers.js: 27 MB downloaded once from Hugging Face, run in the
 browser, so the image stays on your machine. A brush fixes what went to the
 wrong layer.
+
+Two original test fighters show the stage's scale: walk, jump, crouch, punch and
+kick with arrows or WASD, J and K, the on-screen buttons or a gamepad. The camera
+follows them and a HUD shows health and the clock. Leave the controls alone and
+the CPU plays both sides.
 Everything runs in the browser; the image never leaves the machine.
 
 ```bash
@@ -28,6 +33,7 @@ npm test
 
 - `src/core/` — pure functions (noise, palette, sky mask, quantize, presets, depth, fill), tested in Node.
 - `src/ai-depth.js` — optional AI depth model, loaded on demand.
+- `src/match.js`, `src/fight-draw.js` — the test match and its drawing (logic in `src/core/fight.js`, poses in `src/core/pose.js`).
 - `src/stage.js` — builds the layers from an image.
 - `src/render.js` — draws a frame.
 - `src/main.js` — page UI.

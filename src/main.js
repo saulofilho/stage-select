@@ -5,6 +5,8 @@
 import { buildStage } from './stage.js';
 import { aiDepth } from './ai-depth.js';
 import { NO } from './core/depth.js';
+import { makeMatch, tick, drawMatch, drawOverlay } from './match.js';
+import { fighterColors } from './fight-draw.js';
 import { present } from './render.js';
 import { hex } from './core/color.js';
 import { PRESETS, DITHERS, presetById } from './core/presets.js';
@@ -182,6 +184,7 @@ async function rebuild() {
     cv.width = scratch.width = S.G.W; cv.height = scratch.height = S.G.H;
     cv.style.aspectRatio = `${S.G.W} / ${S.G.H}`;
     report(); layersUI(); drawEditor(); brushUI();
+    if (M && M.G.W === S.G.W && M.G.H === S.G.H) M.colors = fighterColors(S.pal); else M = makeMatch(S);
     status.hidden = true;
   } catch (e) {
     console.error(e);
@@ -242,25 +245,45 @@ Promise.all(loaded).then(r => {
   else if (!src) status.textContent = 'Drop or paste an image';
 });
 
-/* ---------- camera + input ---------- */
+/* ---------- camera, fighters, input ---------- */
+let M = null, fight = !reduce, hud = true, humanAt = -1e9, now0 = 0;
+const keys = new Set(), edge = { punch: false, kick: false };
 const press = (id, v) => $(id).setAttribute('aria-pressed', v);
-press('auto', auto); press('anim', anim);
 const setAuto = v => { auto = v; press('auto', v); };
+function syncFight() {
+  press('fight', fight); press('hud', hud); $('hud').disabled = !fight;
+  $('auto').disabled = fight; $('pad').hidden = !fight;
+  $('hint').textContent = fight
+    ? 'Move with ← → (or A D), jump ↑ (W), crouch ↓ (S), punch J, kick K. A gamepad works too. Leave it alone and the CPU plays.'
+    : 'Arrow keys or drag the stage to move the camera.';
+}
+press('auto', auto); press('anim', anim); syncFight();
 $('auto').onclick = () => setAuto(!auto);
 $('anim').onclick = () => { anim = !anim; press('anim', anim); };
-for (const [id, d] of [['left', -1], ['right', 1]]) {
+$('fight').onclick = () => { fight = !fight; syncFight(); };
+$('hud').onclick = () => { hud = !hud; syncFight(); };
+
+const touch = () => { humanAt = performance.now(); };
+const hold2 = (id, key) => {
   const b = $(id);
-  b.addEventListener('pointerdown', () => { hold = d; setAuto(false); });
-  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => hold = 0);
-  b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { hold = d; setAuto(false); } });
-  b.addEventListener('keyup', () => hold = 0);
-}
+  b.addEventListener('pointerdown', () => { touch(); if (fight) { if (key === 'punch' || key === 'kick') edge[key] = true; else keys.add(key); } else if (key === 'l' || key === 'r') { hold = key === 'l' ? -1 : 1; setAuto(false); } });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => { keys.delete(key); hold = 0; });
+};
+hold2('left', 'l'); hold2('right', 'r'); hold2('jump', 'up'); hold2('punch', 'punch'); hold2('kick', 'kick');
+
+const KEYMAP = { ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'r', d: 'r', D: 'r', ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down', j: 'punch', J: 'punch', k: 'kick', K: 'kick' };
 addEventListener('keydown', e => {
-  if (e.target.closest?.('input,textarea')) return;
-  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { hold = e.key === 'ArrowLeft' ? -1 : 1; setAuto(false); e.preventDefault(); }
+  if (e.target.closest?.('input,textarea') || e.metaKey || e.ctrlKey) return;
+  const k = KEYMAP[e.key]; if (!k) return;
+  if (fight) {
+    touch(); e.preventDefault();
+    if (k === 'punch' || k === 'kick') { if (!e.repeat) edge[k] = true; } else keys.add(k);
+  } else if (k === 'l' || k === 'r') { hold = k === 'l' ? -1 : 1; setAuto(false); e.preventDefault(); }
 });
-addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') hold = 0; });
-cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, c: camN }; setAuto(false); cv.setPointerCapture(e.pointerId); });
+addEventListener('keyup', e => { const k = KEYMAP[e.key]; if (k) { keys.delete(k); if (k === 'l' || k === 'r') hold = 0; } });
+addEventListener('blur', () => { keys.clear(); hold = 0; });
+
+cv.addEventListener('pointerdown', e => { if (fight) return; drag = { x: e.clientX, c: camN }; setAuto(false); cv.setPointerCapture(e.pointerId); });
 cv.addEventListener('pointermove', e => {
   if (!drag || !S) return;
   camN = Math.max(0, Math.min(1, drag.c - (e.clientX - drag.x) * S.G.W / cv.clientWidth / S.G.CAM));
@@ -268,13 +291,40 @@ cv.addEventListener('pointermove', e => {
 cv.addEventListener('pointerup', () => drag = null);
 cv.addEventListener('pointercancel', () => drag = null);
 
+/** P1 input from keys, on-screen buttons and the first gamepad; null when idle (CPU plays). */
+let padPrev = {};
+function input(nowMs) {
+  const i = { l: keys.has('l'), r: keys.has('r'), up: keys.has('up'), down: keys.has('down'), punch: edge.punch, kick: edge.kick };
+  const gp = navigator.getGamepads?.()[0];
+  if (gp) {
+    const b = n => !!gp.buttons[n]?.pressed, ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    const now = { l: ax < -.4 || b(14), r: ax > .4 || b(15), up: ay < -.5 || b(12) || b(0), down: ay > .5 || b(13), punch: b(2), kick: b(3) || b(1) };
+    if (Object.values(now).some(Boolean)) touch();
+    i.l ||= now.l; i.r ||= now.r; i.up ||= now.up; i.down ||= now.down;
+    i.punch ||= now.punch && !padPrev.punch; i.kick ||= now.kick && !padPrev.kick;
+    padPrev = now;
+  }
+  edge.punch = edge.kick = false;
+  return nowMs - humanAt < 8000 ? i : null;
+}
+
 /* ---------- loop ---------- */
+const hooks = {
+  front: g2 => { if (fight && M) drawMatch(g2, M, curCam); },
+  over: g2 => { if (fight && hud && M) drawOverlay(g2, M, S.pal); },
+};
+let curCam = 0;
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
   if (anim) t += dt;
-  if (auto && anim) { autoT += dt; camN = .5 - Math.sin(autoT * .32) * .49; }
-  if (hold) camN = Math.max(0, Math.min(1, camN + hold * .35 * dt));
-  if (S) present(g, S, Math.round(camN * S.G.CAM), t, on, split, scratch);
+  if (S && fight && M) {
+    const inp = input(now);
+    if (anim) { const target = tick(M, inp, dt) / S.G.CAM; camN += (target - camN) * Math.min(1, dt * 6); }
+  } else {
+    if (auto && anim) { autoT += dt; camN = .5 - Math.sin(autoT * .32) * .49; }
+    if (hold) camN = Math.max(0, Math.min(1, camN + hold * .35 * dt));
+  }
+  if (S) { curCam = Math.round(camN * S.G.CAM); present(g, S, curCam, t, on, split, scratch, hooks); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
