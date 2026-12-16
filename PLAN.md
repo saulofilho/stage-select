@@ -162,12 +162,28 @@ plateia), pronto para ver, gravar como GIF ou levar para um engine.
   no navegador, 6 imagens × 6 presets × 8 climas (288 quadros) sem erro e todos
   na paleta; água achada só no litoral (névoa, cristas e capim noturno ficam de
   fora); capim noturno balança (~10 mil pixels mudam por quadro).
+- **Fase 5 — feita.** Três modelos (seletor "Genre"). **Side-scroller:**
+  as camadas da foto viram faixas que se repetem sem espelhar — o fim de cada
+  faixa se mistura com o começo por pontilhado ordenado, então não há emenda
+  nem simetria; morros e chão espelham. A câmera anda para sempre e um corredor
+  de teste (o lutador visto de lado) corre e pula sozinho ou pelo teclado.
+  **Shmup vertical:** tela em pé (224×384 no CPS, altura e largura trocadas em
+  cada preset), as camadas de profundidade empilhadas e rolando para baixo em
+  velocidades próprias, recortadas pixel a pixel e repetidas com a mesma
+  mistura, com nuvens pontilhadas por cima e uma nave original de teste que
+  voa e atira (piloto automático quando ninguém mexe). Clima e vida funcionam
+  nos três. Verificado: 43 testes em Node (cobertura das faixas em qualquer
+  posição, rolagem contínua, câmera do corredor, nave e piloto automático); no
+  navegador, 6 imagens × 6 presets × 2 novos gêneros × 4 posições (288
+  quadros) sem erro e todos na paleta; diferença na emenda do mesmo tamanho que
+  entre colunas vizinhas quaisquer.
 - Limites conhecidos: nuvem clara colada na borda fica como parte da imagem;
   chão é sempre de lajes; processamento ainda na thread principal;
   no preset Mega Drive a grade de 9 bits junta cores e sobram 10–15 das 24 pedidas;
   a profundidade rápida erra objetos altos e próximos (o capim da foto noturna),
   o modo IA acerta; os lutadores não têm defesa nem golpes especiais (são só
-  para sentir a escala); mar calmo e liso não é reconhecido como água; textura
+  para sentir a escala); mar calmo e liso não é reconhecido como água; no shmup a foto continua vista
+  de lado (não vira vista de cima) e a repetição vertical é visível; textura
   vertical de rocha às vezes balança como planta; o preenchimento é liso, sem textura, e aparece quando a
   câmera revela muito; o modelo roda na thread principal (a página para ~2 s).
 

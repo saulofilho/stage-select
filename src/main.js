@@ -11,6 +11,9 @@ import { WEATHERS } from './core/life.js';
 import { present } from './render.js';
 import { hex } from './core/color.js';
 import { PRESETS, DITHERS, presetById } from './core/presets.js';
+import { GENRES, makeShip, stepShip, runnerCam, runnerAuto } from './core/scroll.js';
+import { makeFighter, step, arena } from './core/fight.js';
+import { drawRunner, drawShmup, drawRunnerChar, drawShip } from './genres.js';
 
 const $ = id => document.getElementById(id);
 const cv = $('stage'), g = cv.getContext('2d', { willReadFrequently: true });
@@ -28,7 +31,7 @@ const SAMPLES = [
 
 /* ---------- lab settings, remembered in this browser ---------- */
 const KEY = 'stage-select:lab';
-let lab = { preset: 'cps', dither: 'bayer', colors: null, depth: 'fast', bands: 3, weather: 'auto', life: true };
+let lab = { preset: 'cps', dither: 'bayer', colors: null, depth: 'fast', bands: 3, weather: 'auto', life: true, genre: 'fight' };
 try { lab = { ...lab, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(lab)); } catch { } };
 
@@ -194,8 +197,7 @@ async function rebuild() {
       if (mine !== busy) return;
     }
     S = buildStage(src.img, { preset: lab.preset, dither: lab.dither, colors: lab.colors ?? undefined, bands: lab.bands, depth, override: src.override });
-    cv.width = scratch.width = S.G.W; cv.height = scratch.height = S.G.H;
-    cv.style.aspectRatio = `${S.G.W} / ${S.G.H}`;
+    sizeStage(); resetGenre();
     report(); layersUI(); drawEditor(); brushUI(); lifeNote();
     if (M && M.G.W === S.G.W && M.G.H === S.G.H) M.colors = fighterColors(S.pal); else M = makeMatch(S);
     status.hidden = true;
@@ -258,17 +260,49 @@ Promise.all(loaded).then(r => {
   else if (!src) status.textContent = 'Drop or paste an image';
 });
 
+/* ---------- genre ---------- */
+let runP = makeFighter(0, 1), runCam = 0, ship = null, scrollPos = 0;
+const upright = () => lab.genre === 'shmup';
+function sizeStage() {
+  if (!S) return;
+  const w = upright() ? S.G.H : S.G.W, h = upright() ? S.G.W : S.G.H;
+  cv.width = scratch.width = w; cv.height = scratch.height = h;
+  cv.style.aspectRatio = `${w} / ${h}`;
+  cv.classList.toggle('upright', upright());
+}
+function resetGenre() {
+  if (!S) return;
+  const ar = arena(S.G);
+  runP = makeFighter(S.G.W * .35, 1); runCam = runnerCam(runP.x, S.G.W, ar.f);
+  ship = makeShip(S.G.H, S.G.W); scrollPos = 0;
+}
+seg($('genre'), GENRES, lab.genre, id => {
+  lab.genre = id; pressAll($('genre'), id); save();
+  $('genreNote').textContent = GENRES.find(x => x.id === id).note;
+  if (id !== 'fight' && split) $('compare').click();
+  sizeStage(); resetGenre(); syncFight();
+});
+$('genreNote').textContent = GENRES.find(x => x.id === lab.genre).note;
+
 /* ---------- camera, fighters, input ---------- */
 let M = null, fight = !reduce, hud = true, humanAt = -1e9, now0 = 0;
 const keys = new Set(), edge = { punch: false, kick: false };
 const press = (id, v) => $(id).setAttribute('aria-pressed', v);
 const setAuto = v => { auto = v; press('auto', v); };
+const HINTS = {
+  fight: ['Move with ← → (or A D), jump ↑ (W), crouch ↓ (S), punch J, kick K. A gamepad works too. Leave it alone and the CPU plays.', 'Arrow keys or drag the stage to move the camera.'],
+  runner: ['Run with ← → (or A D), jump ↑ (W), punch J, kick K. Leave it alone and the runner runs on by itself.', 'The camera runs on its own; arrow keys push it.'],
+  shmup: ['Fly with the arrows (or WASD), fire with J or K (hold). Leave it alone and the ship flies itself.', 'The stage scrolls on its own.'],
+};
 function syncFight() {
-  press('fight', fight); press('hud', hud); $('hud').disabled = !fight;
-  $('auto').disabled = fight; $('pad').hidden = !fight;
-  $('hint').textContent = fight
-    ? 'Move with ← → (or A D), jump ↑ (W), crouch ↓ (S), punch J, kick K. A gamepad works too. Leave it alone and the CPU plays.'
-    : 'Arrow keys or drag the stage to move the camera.';
+  const gn = lab.genre, isFight = gn === 'fight';
+  $('fight').textContent = { fight: 'Fighters', runner: 'Runner', shmup: 'Ship' }[gn];
+  press('fight', fight); press('hud', hud); $('hud').disabled = !fight || !isFight;
+  $('auto').disabled = fight || gn === 'shmup'; $('pad').hidden = !fight;
+  $('compare').disabled = !isFight;
+  $('jump').hidden = gn === 'shmup'; $('kick').hidden = gn === 'shmup';
+  $('punch').textContent = gn === 'shmup' ? 'Fire' : 'Punch';
+  $('hint').textContent = HINTS[gn][fight ? 0 : 1];
 }
 press('auto', auto); press('anim', anim); syncFight();
 $('auto').onclick = () => setAuto(!auto);
@@ -279,8 +313,8 @@ $('hud').onclick = () => { hud = !hud; syncFight(); };
 const touch = () => { humanAt = performance.now(); };
 const hold2 = (id, key) => {
   const b = $(id);
-  b.addEventListener('pointerdown', () => { touch(); if (fight) { if (key === 'punch' || key === 'kick') edge[key] = true; else keys.add(key); } else if (key === 'l' || key === 'r') { hold = key === 'l' ? -1 : 1; setAuto(false); } });
-  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => { keys.delete(key); hold = 0; });
+  b.addEventListener('pointerdown', () => { touch(); if (fight) { if (key === 'punch' || key === 'kick') { edge[key] = true; keys.add('fire'); } else keys.add(key); } else if (key === 'l' || key === 'r') { hold = key === 'l' ? -1 : 1; setAuto(false); } });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => { keys.delete(key); if (key === 'punch' || key === 'kick') keys.delete('fire'); hold = 0; });
 };
 hold2('left', 'l'); hold2('right', 'r'); hold2('jump', 'up'); hold2('punch', 'punch'); hold2('kick', 'kick');
 
@@ -290,13 +324,13 @@ addEventListener('keydown', e => {
   const k = KEYMAP[e.key]; if (!k) return;
   if (fight) {
     touch(); e.preventDefault();
-    if (k === 'punch' || k === 'kick') { if (!e.repeat) edge[k] = true; } else keys.add(k);
+    if (k === 'punch' || k === 'kick') { if (!e.repeat) edge[k] = true; keys.add('fire'); } else keys.add(k);
   } else if (k === 'l' || k === 'r') { hold = k === 'l' ? -1 : 1; setAuto(false); e.preventDefault(); }
 });
-addEventListener('keyup', e => { const k = KEYMAP[e.key]; if (k) { keys.delete(k); if (k === 'l' || k === 'r') hold = 0; } });
+addEventListener('keyup', e => { const k = KEYMAP[e.key]; if (k) { keys.delete(k); if (k === 'punch' || k === 'kick') keys.delete('fire'); if (k === 'l' || k === 'r') hold = 0; } });
 addEventListener('blur', () => { keys.clear(); hold = 0; });
 
-cv.addEventListener('pointerdown', e => { if (fight) return; drag = { x: e.clientX, c: camN }; setAuto(false); cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointerdown', e => { if (fight || lab.genre !== 'fight') return; drag = { x: e.clientX, c: camN }; setAuto(false); cv.setPointerCapture(e.pointerId); });
 cv.addEventListener('pointermove', e => {
   if (!drag || !S) return;
   camN = Math.max(0, Math.min(1, drag.c - (e.clientX - drag.x) * S.G.W / cv.clientWidth / S.G.CAM));
@@ -307,14 +341,14 @@ cv.addEventListener('pointercancel', () => drag = null);
 /** P1 input from keys, on-screen buttons and the first gamepad; null when idle (CPU plays). */
 let padPrev = {};
 function input(nowMs) {
-  const i = { l: keys.has('l'), r: keys.has('r'), up: keys.has('up'), down: keys.has('down'), punch: edge.punch, kick: edge.kick };
+  const i = { l: keys.has('l'), r: keys.has('r'), up: keys.has('up'), down: keys.has('down'), punch: edge.punch, kick: edge.kick, fire: keys.has('fire') };
   const gp = navigator.getGamepads?.()[0];
   if (gp) {
     const b = n => !!gp.buttons[n]?.pressed, ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
     const now = { l: ax < -.4 || b(14), r: ax > .4 || b(15), up: ay < -.5 || b(12) || b(0), down: ay > .5 || b(13), punch: b(2), kick: b(3) || b(1) };
     if (Object.values(now).some(Boolean)) touch();
     i.l ||= now.l; i.r ||= now.r; i.up ||= now.up; i.down ||= now.down;
-    i.punch ||= now.punch && !padPrev.punch; i.kick ||= now.kick && !padPrev.kick;
+    i.punch ||= now.punch && !padPrev.punch; i.kick ||= now.kick && !padPrev.kick; i.fire ||= now.punch || now.kick;
     padPrev = now;
   }
   edge.punch = edge.kick = false;
@@ -326,25 +360,52 @@ const hooks = {
   front: g2 => { if (fight && M) drawMatch(g2, M, curCam); },
   over: g2 => { if (fight && hud && M) drawOverlay(g2, M, S.pal); },
 };
+const runHooks = { front: g2 => { if (fight && M) drawRunnerChar(g2, S, runP, runCam, M.colors[0]); } };
+const shipHooks = { front: g2 => { if (fight && M && ship) drawShip(g2, ship, M.colors[0], hex(S.light), S.G.H / 224, t); } };
 let curCam = 0;
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
   if (anim) t += dt;
-  if (S && fight && M) {
-    const inp = input(now);
-    if (anim) {
-      const hits = M.sparks.length, target = tick(M, inp, dt) / S.G.CAM;
-      camN += (target - camN) * Math.min(1, dt * 6);
-      if (M.sparks.length > hits) S.cheer = 1.2;
+  const opts = { life: lab.life, weather: lab.weather };
+  if (S && lab.genre === 'runner') {
+    const ar = arena(S.G);
+    if (fight) {
+      const inp = input(now);
+      if (anim) {
+        const i2 = inp ?? runnerAuto(runP, t, Math.random);
+        step(runP, i2, dt, ar.u);
+        if (!runP.atk) { if (i2.r && !i2.l) runP.face = 1; else if (i2.l && !i2.r) runP.face = -1; }
+        runCam += (runnerCam(runP.x, S.G.W, ar.f) - runCam) * Math.min(1, dt * 6);
+      }
+    } else {
+      if (auto && anim) runCam += 60 * ar.u * dt;
+      if (hold) runCam += hold * 160 * ar.u * dt;
     }
+    present(g, S, runCam, t, on, 0, scratch, runHooks, { ...opts, genre: 'runner', drawGenre: drawRunner });
+  } else if (S && lab.genre === 'shmup') {
+    const u = S.G.H / 224;
+    if (anim) {
+      scrollPos += 36 * u * dt;
+      if (fight && ship) { const inp = input(now); stepShip(ship, inp, dt, S.G.H, S.G.W, u); }
+    }
+    present(g, S, scrollPos, t, on, 0, scratch, shipHooks, { ...opts, genre: 'shmup', drawGenre: drawShmup });
   } else {
-    if (auto && anim) { autoT += dt; camN = .5 - Math.sin(autoT * .32) * .49; }
-    if (hold) camN = Math.max(0, Math.min(1, camN + hold * .35 * dt));
-  }
-  if (S) {
-    if (S.cheer > 0) S.cheer -= dt;
-    curCam = Math.round(camN * S.G.CAM);
-    present(g, S, curCam, t, on, split, scratch, hooks, { life: lab.life, weather: lab.weather });
+    if (S && fight && M) {
+      const inp = input(now);
+      if (anim) {
+        const hits = M.sparks.length, target = tick(M, inp, dt) / S.G.CAM;
+        camN += (target - camN) * Math.min(1, dt * 6);
+        if (M.sparks.length > hits) S.cheer = 1.2;
+      }
+    } else {
+      if (auto && anim) { autoT += dt; camN = .5 - Math.sin(autoT * .32) * .49; }
+      if (hold) camN = Math.max(0, Math.min(1, camN + hold * .35 * dt));
+    }
+    if (S) {
+      if (S.cheer > 0) S.cheer -= dt;
+      curCam = Math.round(camN * S.G.CAM);
+      present(g, S, curCam, t, on, split, scratch, hooks, opts);
+    }
   }
   requestAnimationFrame(frame);
 }

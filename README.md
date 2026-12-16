@@ -22,6 +22,12 @@ kick with arrows or WASD, J and K, the on-screen buttons or a gamepad. The camer
 follows them and a HUD shows health and the clock. Leave the controls alone and
 the CPU plays both sides.
 
+Three templates: a **fighting** arena, an endless **side-scroller** (every
+layer repeats without a seam: the picture's end is dithered into its start, no
+mirroring) with a test runner, and an upright **vertical shooter** (the depth
+layers stacked and scrolling down at their own speeds, clouds over them) with a
+test ship.
+
 The stage lives on its own: water in the picture shimmers by palette cycling,
 plants and grass sway, small lights flicker, and a weather suited to the scene
 falls (fireflies and stars at night, leaves, embers, dust, or rain and snow if you
@@ -39,6 +45,7 @@ npm test
 - `src/core/` — pure functions (noise, palette, sky mask, quantize, presets, depth, fill), tested in Node.
 - `src/ai-depth.js` — optional AI depth model, loaded on demand.
 - `src/core/life.js` — finds water, plants and lights, builds the animated frames, weather particles.
+- `src/core/scroll.js`, `src/genres.js` — endless tiling, the runner camera and the test ship; the side-scroller and shooter drawing.
 - `src/match.js`, `src/fight-draw.js` — the test match and its drawing (logic in `src/core/fight.js`, poses in `src/core/pose.js`).
 - `src/stage.js` — builds the layers from an image.
 - `src/render.js` — draws a frame.

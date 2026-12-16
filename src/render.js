@@ -4,9 +4,10 @@ import { fbm } from './core/noise.js';
 import { mix, hex } from './core/color.js';
 import { off } from './core/presets.js';
 import { particle, COUNT, FPS } from './core/life.js';
+import { wrap } from './core/scroll.js';
 
 /** A layer may be one canvas or a list of animation frames. */
-const frameOf = (c, t, anim) => Array.isArray(c) ? c[anim ? Math.floor(t * FPS) % c.length : 0] : c;
+export const frameOf = (c, t, anim) => Array.isArray(c) ? c[anim ? Math.floor(t * FPS) % c.length : 0] : c;
 
 function person(g, x, y, o, t, cheer) {
   const P = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
@@ -24,6 +25,27 @@ function person(g, x, y, o, t, cheer) {
 }
 
 /**
+ * Sky gradient, clouds, stars and birds on a W×H screen (defaults: the stage).
+ * cam may be any size: everything wraps, so endless scrolling works too.
+ */
+export function drawSky(g, S, cam, t, L, W = S.G.W, H = S.G.H) {
+  const hk = S.G.H / 224, ys = H / S.G.H;
+  g.drawImage(L.sky, 0, 0, W, H);
+  g.fillStyle = hex(mix(S.skyTop, [255, 255, 255], .35));
+  for (let i = 0; i < S.clouds; i++) {
+    const cx = wrap(i * 97 + t * (2 + i % 3) - cam * .05, W + 80) - 40, cy = Math.round((10 + (i * 23) % 60) * hk * ys), w = Math.round((24 + (i * 13) % 30) * S.G.W / 384);
+    for (let a = 0; a < w; a += 2) { const hh = Math.round(Math.sin(a / w * Math.PI) * (3 + (i % 3)) * hk); g.fillRect(Math.round(cx + a), cy - hh, 2, hh + 1); }
+  }
+  for (const s of S.stars) if (Math.sin(t * 2 + s.ph) > -.3) { g.fillStyle = Math.sin(t * 3 + s.ph) > .6 ? hex(S.light) : hex(mix(S.light, S.skyTop, .5)); g.fillRect(Math.round(wrap(s.x - cam * .05, W)), Math.round(s.y * ys), 1, 1); }
+  g.fillStyle = hex(mix(S.skyBot, S.dark, .8));
+  for (const b of S.birds) {
+    const bx = Math.round(wrap(b.x + t * b.sp - cam * .12, W + 120) - 60), by = Math.round(b.y * ys + Math.sin(t + b.ph) * 3), f = Math.sin(t * 9 + b.ph) > 0;
+    g.fillRect(bx, by, 1, 1); g.fillRect(bx - 1, by - (f ? 1 : 0), 1, 1); g.fillRect(bx + 1, by - (f ? 1 : 0), 1, 1);
+    g.fillRect(bx - 2, by - (f ? 2 : -1), 1, 1); g.fillRect(bx + 2, by - (f ? 2 : -1), 1, 1);
+  }
+}
+
+/**
  * Draw the stage. on: { [layerId]: boolean }. L: which layer set (quantized or raw).
  * hooks: { front(g), over(g) } draw fighters before the front frame and a HUD on top.
  */
@@ -32,21 +54,7 @@ export function draw(g, S, cam, t, on, L = S.layers, hooks = null, opts = {}) {
   const G = S.G, { W, H, FLOOR, MID_Y } = G, hk = H / 224;
   g.fillStyle = hex(S.dark); g.fillRect(0, 0, W, H);
 
-  if (on.sky) {
-    g.drawImage(L.sky, 0, 0);
-    g.fillStyle = hex(mix(S.skyTop, [255, 255, 255], .35));
-    for (let i = 0; i < S.clouds; i++) {
-      const cx = ((i * 97 + t * (2 + i % 3)) - cam * .05) % (W + 80) - 40, cy = Math.round((10 + (i * 23) % 60) * hk), w = Math.round((24 + (i * 13) % 30) * W / 384);
-      for (let a = 0; a < w; a += 2) { const hh = Math.round(Math.sin(a / w * Math.PI) * (3 + (i % 3)) * hk); g.fillRect(Math.round(cx + a), cy - hh, 2, hh + 1); }
-    }
-    for (const s of S.stars) if (Math.sin(t * 2 + s.ph) > -.3) { g.fillStyle = Math.sin(t * 3 + s.ph) > .6 ? hex(S.light) : hex(mix(S.light, S.skyTop, .5)); g.fillRect(s.x - Math.round(cam * .05), s.y, 1, 1); }
-    g.fillStyle = hex(mix(S.skyBot, S.dark, .8));
-    for (const b of S.birds) {
-      const bx = Math.round(((b.x + t * b.sp) % (W + 120)) - 60 - cam * .12), by = Math.round(b.y + Math.sin(t + b.ph) * 3), f = Math.sin(t * 9 + b.ph) > 0;
-      g.fillRect(bx, by, 1, 1); g.fillRect(bx - 1, by - (f ? 1 : 0), 1, 1); g.fillRect(bx + 1, by - (f ? 1 : 0), 1, 1);
-      g.fillRect(bx - 2, by - (f ? 2 : -1), 1, 1); g.fillRect(bx + 2, by - (f ? 2 : -1), 1, 1);
-    }
-  }
+  if (on.sky) drawSky(g, S, cam, t, L);
   if (on.far2) g.drawImage(L.far2, -off(G, cam, .18), 0);
   if (on.far) g.drawImage(L.far, -off(G, cam, .32), 0);
   for (const l of S.list) if (l.band !== undefined && on[l.id] !== false) g.drawImage(frameOf(L[l.id], t, lifeOn), -off(G, cam, l.f), MID_Y);
@@ -83,8 +91,8 @@ export function draw(g, S, cam, t, on, L = S.layers, hooks = null, opts = {}) {
 }
 
 /** Weather particles over the scene, under the front frame. */
-function weatherDraw(g, S, kind, t, cam) {
-  const { W, H } = S.G, n = Math.round((COUNT[kind] || 0) * W / 384), k = H / 224;
+export function weatherDraw(g, S, kind, t, cam, W = S.G.W, H = S.G.H) {
+  const n = Math.round((COUNT[kind] || 0) * W / 384), k = H / 224;
   if (!n) return;
   const light = hex(S.light), dim = hex(mix(S.light, S.dark, .45));
   const leaf = S.ramps.left.map(hex), warm = hex(mix([255, 170, 60], S.light, .2)), fly = hex(mix([220, 255, 110], S.light, .2));
@@ -104,8 +112,10 @@ function weatherDraw(g, S, kind, t, cam) {
  * the master palette. split (0…1, optional): left of it shows true colour.
  */
 export function present(g, S, cam, t, on, split, scratch, hooks = null, opts = {}) {
-  const { W, H } = S.G;
-  draw(g, S, cam, t, on, S.layers, hooks, opts);
+  const W = g.canvas.width, H = g.canvas.height;
+  const genre = opts.genre && opts.genre !== 'fight' ? opts.genre : null;
+  if (genre) { opts.drawGenre(g, S, cam, t, on, hooks, opts); split = 0; }
+  else draw(g, S, cam, t, on, S.layers, hooks, opts);
   hooks?.over?.(g);
   const im = g.getImageData(0, 0, W, H);
   S.remap(im.data);
