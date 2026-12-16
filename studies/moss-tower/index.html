@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moss tower · STAGE SELECT study</title>
+<meta name="description" content="The first STAGE SELECT study: a photo of rusted tanks swallowed by moss, redrawn by hand as a 384×224 arcade fighting stage with seven parallax layers.">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../../icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="STAGE SELECT">
+<meta property="og:title" content="Moss tower · STAGE SELECT study">
+<meta property="og:description" content="A photo of rusted tanks swallowed by moss, redrawn by hand as a 384×224 arcade fighting stage with seven parallax layers.">
+<meta property="og:url" content="https://saulofilho.github.io/stage-select/studies/moss-tower/">
+<meta property="og:image" content="https://saulofilho.github.io/stage-select/studies/moss-tower/thumb.png">
+<meta property="og:image:width" content="1152">
+<meta property="og:image:height" content="672">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://saulofilho.github.io/stage-select/studies/moss-tower/thumb.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Work+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../site.css">
+</head>
+<body>
+<nav class="nav" aria-label="Site">
+  <a class="brand" href="../../">STAGE SELECT</a>
+  <a href="../../">Make a stage</a>
+  <a href="../../guide/">How it works</a>
+  <a href="../" aria-current="page">Studies</a>
+</nav>
+<main>
+<p class="kicker">Study 01 · fighting stage</p>
+<h1>Moss tower</h1>
+<p class="lede">Where STAGE SELECT began: rusted tanks swallowed by moss and hanging vines, redrawn by hand as a 384 × 224 arcade fighting stage. Seven layers run at seven speeds while the camera swings from end to end.</p>
+
+<div class="cab">
+  <canvas id="stage" width="384" height="224" aria-label="Pixel fighting stage: rusted tanks covered in moss, a crowd on a stone floor and vines hanging in front, scrolling in parallax"></canvas>
+  <div class="load" id="load">loading…</div>
+</div>
+<div class="bar">
+  <button id="left" aria-label="Camera left">◀</button>
+  <button id="right" aria-label="Camera right">▶</button>
+  <button id="auto" aria-pressed="true">Auto camera</button>
+  <button id="anim" aria-pressed="true">Animation</button>
+</div>
+<p class="hint">Arrow keys or drag the picture to move the camera. Turn layers off below to see each one move on its own.</p>
+
+<div class="grid">
+  <section>
+    <h2>Layers</h2>
+    <p>The nearer a layer, the faster it runs. The floor is drawn one line at a time, each line at its own speed, so it tilts away like the floors of 1990s arcade boards.</p>
+    <div id="layers"></div>
+    <h2>Palette</h2>
+    <p>24 colours taken from the photo after a grade that pushes the moss greener and the rust warmer.</p>
+    <div class="pal" id="pal"></div>
+  </section>
+  <section>
+    <h2>The photo</h2>
+    <figure>
+      <img src="source.jpg" alt="The photo: cylindrical rusted metal tanks engulfed by moss and vines under a pale green sky" width="800" height="480">
+      <figcaption>Photo of a TV screen. The caption that was on it was left out of the crop.</figcaption>
+    </figure>
+  </section>
+</div>
+
+<h2>How it was made</h2>
+<ol class="steps">
+  <li><strong>Sky out.</strong> A flood fill from the top and the sides runs through light, grey pixels and stops at the moss. Its average colour at the top and lower down gives the two ends of the painted sky.</li>
+  <li><strong>Grade, then 24 colours.</strong> Reddish pixels are pushed warmer, the rest greener, and contrast goes up. K-means then picks 24 colours from what is left; every tower pixel is matched to one through a 4 × 4 ordered dither. The pixels right under the sky get the lightest moss: a rim of light.</li>
+  <li><strong>Flanks painted to fit.</strong> The camera needs a layer wider than the photo. Moss slopes are painted on both sides from the same moss colours, with a half-buried rusty tank on each, and fade into the photo through a dithered seam.</li>
+  <li><strong>Distance in haze.</strong> Two rows of far towers and hills are flat silhouettes in sky-tinted greens, their tops dithered into the air.</li>
+  <li><strong>The floor.</strong> Stone slabs in perspective, with moss patches and puddles that hold the sky colour. Each of its 46 lines scrolls at its own speed, from 0.6× at the back to 1× at the front.</li>
+  <li><strong>Life.</strong> Vines on the tower sway and drip, two pipes steam, spores drift and blink, birds cross the sky, and a crowd of 27 bobs and cheers. The front frame holds hanging vines and two rusted pipes that run past faster than the camera.</li>
+</ol>
+<div class="note"><p>This was made by hand for one photo. The app does the same steps for any picture, with general rules instead of hand-picked numbers; <a href="../../guide/">How it works</a> compares the two.</p></div>
+
+<nav class="pager" aria-label="Studies">
+  <a href="../">← All studies</a>
+  <a href="../beach-base/">Next: Beach base →</a>
+</nav>
+</main>
+<script type="module" src="scene.js"></script>
+</body>
+</html>

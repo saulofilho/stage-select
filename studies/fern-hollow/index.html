@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fern hollow · STAGE SELECT study</title>
+<meta name="description" content="A STAGE SELECT study: night undergrowth with something watching, redrawn as an endless 384×224 side-scroller with fireflies, dew and a blinking eye.">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../../icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="STAGE SELECT">
+<meta property="og:title" content="Fern hollow · STAGE SELECT study">
+<meta property="og:description" content="Night undergrowth with something watching, redrawn as an endless 384×224 side-scroller with fireflies, dew and a blinking eye.">
+<meta property="og:url" content="https://saulofilho.github.io/stage-select/studies/fern-hollow/">
+<meta property="og:image" content="https://saulofilho.github.io/stage-select/studies/fern-hollow/thumb.png">
+<meta property="og:image:width" content="1152">
+<meta property="og:image:height" content="672">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://saulofilho.github.io/stage-select/studies/fern-hollow/thumb.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Work+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../site.css">
+</head>
+<body>
+<nav class="nav" aria-label="Site">
+  <a class="brand" href="../../">STAGE SELECT</a>
+  <a href="../../">Make a stage</a>
+  <a href="../../guide/">How it works</a>
+  <a href="../" aria-current="page">Studies</a>
+</nav>
+<main>
+<p class="kicker">Study 04 · side-scroller</p>
+<h1>Fern hollow</h1>
+<p class="lede">Undergrowth at night, ferns over ferns, and something in them watching. A picture with no sky and no ends, so it became a side-scroller: every layer loops and the camera never stops.</p>
+
+<div class="cab">
+  <canvas id="stage" width="384" height="224" aria-label="Pixel side-scroller: dense ferns at night scrolling endlessly, fireflies blinking, dark fern silhouettes passing in front, and a small eye in the ferns that blinks"></canvas>
+  <div class="load" id="load">loading…</div>
+</div>
+<div class="bar">
+  <button id="left" aria-label="Camera left">◀</button>
+  <button id="right" aria-label="Camera right">▶</button>
+  <button id="auto" aria-pressed="true">Auto scroll</button>
+  <button id="anim" aria-pressed="true">Animation</button>
+</div>
+<p class="hint">Arrow keys or drag to scroll by hand. Look for the eye.</p>
+
+<div class="grid">
+  <section>
+    <h2>Layers</h2>
+    <p>Each layer is a strip that repeats. Where a strip's end meets its start, the last 56 columns fade into the first through a dither, so no seam shows.</p>
+    <div id="layers"></div>
+    <h2>Palette</h2>
+    <p>28 colours from the picture after a night grade, plus two firefly greens and a glint.</p>
+    <div class="pal" id="pal"></div>
+  </section>
+  <section>
+    <h2>The photo</h2>
+    <figure>
+      <img src="source.jpg" alt="The photo: dense ferns and leafy undergrowth at dusk, with a small brown creature hidden among the fronds" width="1200" height="720">
+      <figcaption>Photo of a TV screen. A caption above it was left out of the crop.</figcaption>
+    </figure>
+  </section>
+</div>
+
+<h2>How it was made</h2>
+<ol class="steps">
+  <li><strong>Night grade.</strong> Greens a little bluer, dead fronds warmer, more colour, and a curve that sinks the shadows while the lit leaves keep their light. Then 28 colours with a 4 × 4 ordered dither.</li>
+  <li><strong>A loop, not a mirror.</strong> A mirrored copy would show its seam as a symmetry. Instead the strip's tail is faded into its head over 56 columns with the dither pattern as the mask, the same way the app's side-scroller works.</li>
+  <li><strong>Eight frames.</strong> Bright fern pixels shift by one in a slow wave across the strip; the top 18 rows melt into the dark behind.</li>
+  <li><strong>The dark behind.</strong> Fern silhouettes in two night tones and a slanted shaft of moonlight, painted, looping at 0.25×.</li>
+  <li><strong>Life.</strong> Dew glints on lit fronds, fireflies that wander and pulse, a mossy ground edge, and big dark fronds passing in front at 1.4×.</li>
+  <li><strong>The watcher.</strong> The creature is in the photo. The study only adds a glint to its eye that shifts now and then, and a blink every 4.6 seconds.</li>
+</ol>
+
+<nav class="pager" aria-label="Studies">
+  <a href="../landing/">← Landing</a>
+  <a href="../">All studies →</a>
+</nav>
+</main>
+<script type="module" src="scene.js"></script>
+</body>
+</html>

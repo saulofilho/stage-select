@@ -63,11 +63,26 @@ npm test
 To publish it, turn on GitHub Pages for the `main` branch, root folder: the site
 is static and needs no build.
 
+## Guide and studies
+
+- [`guide/`](guide/) — **How it works**: the pipeline step by step, from the
+  hardware presets to the parallax maths, the line-scroll floor and export.
+- [`studies/`](studies/) — photos redrawn **by hand** as stages, one script
+  each on a shared kit (`studies/kit.js`): Moss tower (where it began), Beach
+  base (row-by-row parallax over an aerial view), Landing (turning engines,
+  fog) and Fern hollow (an endless side-scroller). To add one, copy a study's
+  folder, replace `source.jpg`, rewrite `scene.js`, add a card and a `thumb.png`
+  (the stage at 3×).
+
+The site has a pixel icon (`icon.svg`, `icon-32.png`, `apple-touch-icon.png`)
+and a share image (`og.png`, 1200 × 630) on every page.
+
 ## Pictures
 
 `examples/` holds three pictures painted by code (`node tools/make-examples.mjs`)
 so the site has something to show: a lake (water), a night harbour (lights) and
-sunset ruins (grass, a warm sky). `samples/` is for local test pictures and is not
+sunset ruins (grass, a warm sky). The Moss tower photo is an example too
+(`studies/moss-tower/source.jpg`). `samples/` is for local test pictures and is not
 committed.
 
 ## Code

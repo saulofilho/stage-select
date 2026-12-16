@@ -1,0 +1,86 @@
+/* Shared look for the guide and the studies: same palette and type as the app. */
+:root{color-scheme:dark;--bg:#170f1f;--panel:#22172d;--ink:#f3ece0;--dim:#b8a9c2;--hot:#ff4d3d;--line:#3a2a48;--cool:#7fd4c1}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--ink);text-decoration-color:var(--hot);text-underline-offset:3px;text-decoration-thickness:2px}
+a:hover{color:var(--hot)}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;max-width:1240px;margin:0 auto;padding:16px 16px 0}
+.nav .brand{font:400 13px/1 "Press Start 2P",monospace;text-decoration:none;color:var(--ink);text-shadow:2px 2px 0 var(--hot);margin-right:auto;padding:8px 0}
+.nav a:not(.brand){font:400 10px/1 "Press Start 2P",monospace;text-decoration:none;color:var(--dim);padding:12px 0;border-bottom:3px solid transparent}
+.nav a[aria-current=page]{color:var(--ink);border-bottom-color:var(--hot)}
+.nav a:not(.brand):hover{color:var(--ink)}
+main{max-width:1240px;margin:0 auto;padding:22px 16px 64px}
+h1{font:400 clamp(22px,4.4vw,40px)/1.1 "Press Start 2P",monospace;margin:6px 0 14px;text-shadow:3px 3px 0 var(--hot);text-wrap:balance}
+h2{font:400 14px/1.45 "Press Start 2P",monospace;margin:46px 0 14px;color:var(--hot);text-wrap:balance}
+h3{font:600 19px/1.35 "Work Sans",system-ui,sans-serif;margin:26px 0 8px}
+p,li{max-width:70ch;color:var(--dim)}
+p{margin:0 0 14px}
+strong{color:var(--ink);font-weight:600}
+code{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:1px 5px;color:var(--ink)}
+.lede{font-size:19px;max-width:62ch;color:var(--ink)}
+.kicker{font:400 10px/1 "Press Start 2P",monospace;color:var(--cool);letter-spacing:.02em;margin:0}
+figure{margin:20px 0}
+figure img,figure canvas,figure svg{display:block;width:100%;height:auto;border-radius:4px;border:2px solid var(--line);image-rendering:pixelated}
+figcaption{font-size:15px;color:var(--dim);margin-top:8px;max-width:70ch}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0 18px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:400 10px/1.4 "Press Start 2P",monospace;color:var(--dim)}
+td{color:var(--ink);font-variant-numeric:tabular-nums}
+.tablewrap{overflow-x:auto}
+/* wiki layout: contents on the side */
+.wiki{display:grid;grid-template-columns:230px minmax(0,1fr);gap:44px;align-items:start}
+.toc{position:sticky;top:16px;font-size:15px;border-left:3px solid var(--line);padding-left:14px}
+.toc p{font:400 10px/1 "Press Start 2P",monospace;color:var(--hot);margin:4px 0 12px}
+.toc ol{list-style:none;margin:0;padding:0;counter-reset:s}
+.toc li{margin:0;counter-increment:s}
+.toc a{display:block;padding:7px 0;color:var(--dim);text-decoration:none;line-height:1.35}
+.toc a::before{content:counter(s,decimal-leading-zero) "  ";font:400 9px "Press Start 2P",monospace;color:var(--line)}
+.toc a:hover{color:var(--ink)}
+@media(max-width:900px){.wiki{grid-template-columns:minmax(0,1fr)}.toc{position:static}}
+.wiki section h2:first-child{margin-top:8px}
+.wiki section{padding-top:8px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}}
+.note{background:var(--panel);border:2px solid var(--line);border-left:6px solid var(--cool);border-radius:4px;padding:14px 16px;margin:18px 0;max-width:74ch}
+.note p:last-child{margin:0}
+/* study cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;margin-top:20px}
+.card{display:block;text-decoration:none;background:var(--panel);border:3px solid var(--line);border-radius:6px;overflow:hidden;color:var(--ink)}
+.card:hover{border-color:var(--hot);color:var(--ink)}
+.card img{display:block;width:100%;height:auto;aspect-ratio:384/224;image-rendering:pixelated;border-bottom:3px solid var(--line)}
+.card div{padding:12px 14px 14px}
+.card b{display:block;font:400 12px/1.4 "Press Start 2P",monospace;margin-bottom:8px}
+.card span{display:block;font-size:15px;color:var(--dim);line-height:1.45}
+.card i{display:inline-block;font:400 9px/1 "Press Start 2P",monospace;font-style:normal;color:#170f1f;background:var(--cool);padding:5px 6px;border-radius:2px;margin-bottom:10px}
+/* study page */
+.cab{background:#000;border:6px solid var(--line);border-radius:6px;position:relative;box-shadow:0 18px 50px #0009}
+.cab canvas{display:block;width:100%;aspect-ratio:384/224;image-rendering:pixelated;cursor:grab;touch-action:pan-y}
+.cab canvas:active{cursor:grabbing}
+.load{position:absolute;inset:0;display:grid;place-items:center;font:12px "Press Start 2P",monospace;color:var(--dim)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 0}
+button{font:11px/1 "Press Start 2P",monospace;color:var(--ink);background:var(--panel);border:2px solid var(--line);border-radius:4px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--dim)}
+button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#170f1f}
+.hint{font-size:15px;color:var(--dim);margin:10px 0 0}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:36px;margin-top:10px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.layer{display:grid;grid-template-columns:28px minmax(0,10em) minmax(0,1fr) 4.2em;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer;color:var(--ink)}
+.layer input{position:absolute;opacity:0}
+.box{width:22px;height:22px;border:2px solid var(--dim);border-radius:3px;display:grid;place-items:center}
+.layer input:checked+.box{background:var(--hot);border-color:var(--hot)}
+.layer input:checked+.box::after{content:"";width:8px;height:8px;background:#170f1f}
+.layer input:focus-visible+.box{outline:3px solid var(--hot);outline-offset:2px}
+.track{height:12px;background:#2a1d36;border-radius:2px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--dim)}
+.num{text-align:right;font-variant-numeric:tabular-nums;color:var(--dim)}
+.steps{counter-reset:st;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:st;position:relative;padding:0 0 14px 44px}
+.steps li::before{content:counter(st);position:absolute;left:0;top:2px;width:28px;height:28px;display:grid;place-items:center;font:400 10px "Press Start 2P",monospace;color:#170f1f;background:var(--hot);border-radius:3px}
+.pal{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px;margin:10px 0 4px;max-width:520px}
+.pal i{aspect-ratio:1;border-radius:2px}
+.pager{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-top:46px;padding-top:20px;border-top:2px solid var(--line)}
+.pager a{font:400 10px/1.5 "Press Start 2P",monospace;text-decoration:none;padding:12px 0}
+footer{max-width:1240px;margin:0 auto;padding:0 16px 40px;font-size:14px;color:var(--dim)}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}

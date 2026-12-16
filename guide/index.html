@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How it works · STAGE SELECT</title>
+<meta name="description" content="How STAGE SELECT turns a picture into a pixel arcade stage: the hardware presets, sky, palette and dither, depth layers, parallax maths, the line-scroll floor, life, the three genres and export.">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="STAGE SELECT">
+<meta property="og:title" content="How it works · STAGE SELECT">
+<meta property="og:description" content="From a picture to a pixel arcade stage, step by step: palette, dither, depth layers, parallax, life, genres and export.">
+<meta property="og:url" content="https://saulofilho.github.io/stage-select/guide/">
+<meta property="og:image" content="https://saulofilho.github.io/stage-select/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://saulofilho.github.io/stage-select/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Work+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<nav class="nav" aria-label="Site">
+  <a class="brand" href="../">STAGE SELECT</a>
+  <a href="../">Make a stage</a>
+  <a href="./" aria-current="page">How it works</a>
+  <a href="../studies/">Studies</a>
+</nav>
+<main>
+<p class="kicker">Guide</p>
+<h1>How it works</h1>
+<p class="lede">STAGE SELECT takes one picture and builds what an arcade artist in 1993 would have drawn from it: a few flat layers in one small palette, sliding past each other at different speeds, with a handful of things that move on their own. This page walks through each step.</p>
+
+<div class="wiki">
+<nav class="toc" aria-label="Contents">
+  <p>Contents</p>
+  <ol>
+    <li><a href="#idea">The idea</a></li>
+    <li><a href="#hardware">Hardware styles</a></li>
+    <li><a href="#sky">Finding the sky</a></li>
+    <li><a href="#palette">Palette and dither</a></li>
+    <li><a href="#depth">Depth layers</a></li>
+    <li><a href="#parallax">Parallax maths</a></li>
+    <li><a href="#floor">The floor</a></li>
+    <li><a href="#life">Life</a></li>
+    <li><a href="#genres">Three genres</a></li>
+    <li><a href="#export">Export</a></li>
+    <li><a href="#studies">App and studies</a></li>
+    <li><a href="#limits">Limits</a></li>
+  </ol>
+</nav>
+
+<div>
+<section id="idea">
+  <h2>The idea</h2>
+  <p>Arcade backgrounds were never one picture. A fighting stage was a sky that barely moved, hills that moved a little, the main scenery, a crowd, a floor and sometimes a frame of pillars in front. When the camera followed the fighters, each layer slid by a different amount, and the eye read the difference as depth.</p>
+  <p>STAGE SELECT makes those layers out of a photo. Everything runs in the browser and the picture never leaves the machine.</p>
+  <figure>
+    <img src="../docs/fighting-lake.png" alt="A painted lake turned into a fighting stage: two test fighters on a stone floor, a crowd, the lake and pine shore behind, health bars and a clock" width="768" height="448" loading="lazy">
+    <figcaption>A painted lake as a fighting stage, with the two test fighters.</figcaption>
+  </figure>
+  <ol class="steps">
+    <li><strong>Crop</strong> the picture to the screen of a hardware style.</li>
+    <li><strong>Find the sky</strong> and set it apart.</li>
+    <li><strong>Estimate depth</strong> and cut the rest into 2–5 layers.</li>
+    <li><strong>Paint what the picture lacks</strong>: wider sides, hills, a floor, a crowd, a frame.</li>
+    <li><strong>Reduce everything to one palette</strong>, with a dither.</li>
+    <li><strong>Bring it to life</strong>: water, plants, lights, weather.</li>
+    <li><strong>Scroll it</strong> as a fighting stage, a side-scroller or a shooter, and export.</li>
+  </ol>
+</section>
+
+<section id="hardware">
+  <h2>Hardware styles</h2>
+  <p>A preset sets the screen size, how many bits each colour channel gets, and how many colours can be on screen at once. These are approximations of each machine's look, not emulations.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Preset</th><th>Screen</th><th>Colour</th><th>On screen</th></tr></thead>
+    <tbody>
+      <tr><td>Free</td><td>384 × 224</td><td>8 bits a channel</td><td>24</td></tr>
+      <tr><td>CPS-1</td><td>384 × 224</td><td>4 bits a channel (12-bit)</td><td>32</td></tr>
+      <tr><td>Neo Geo</td><td>320 × 224</td><td>5 bits a channel (15-bit)</td><td>48</td></tr>
+      <tr><td>SNES</td><td>256 × 224</td><td>5 bits a channel (15-bit)</td><td>32</td></tr>
+      <tr><td>Mega Drive</td><td>320 × 224</td><td>3 bits a channel (9-bit)</td><td>24</td></tr>
+      <tr><td>Game Boy</td><td>160 × 144</td><td>4 fixed greens</td><td>4</td></tr>
+    </tbody>
+  </table></div>
+  <p>Everything else scales with the screen: the camera course is two thirds of its width, the floor takes the bottom 46 of every 224 lines, the picture is fitted to 320 × 192 of every 384 × 224.</p>
+</section>
+
+<section id="sky">
+  <h2>Finding the sky</h2>
+  <p>The sky is grown from the top edge. A pixel joins it when its colour is close to its neighbour's and not too far from the colour at the top, so a gradient from blue to orange still counts as one sky, and a dark roof does not. A smoother rule lets slow gradients through; a stricter one stops at sharp edges. Small islands are cleaned away, and text laid over a photo is painted out with the sky's colour.</p>
+  <p>The sky is then replaced by a painted gradient in the palette's colours, with clouds that drift, because a photo's sky does not scroll well and looks wrong in pixels.</p>
+</section>
+
+<section id="palette">
+  <h2>Palette and dither</h2>
+  <p>The whole stage is built in true colour first: the picture's layers, the painted hills, floor, crowd and frame. Then a k-means pass on a few reference frames picks the colours, each snapped to the preset's bits per channel. Every frame on screen is mapped to that one palette, so the sky, the floor and the crowd all share it, the way they did on real boards.</p>
+  <p>The dither decides how in-between colours are faked:</p>
+  <ul>
+    <li><strong>None</strong>: each pixel takes the nearest colour. Flat, posterised.</li>
+    <li><strong>Ordered</strong>: a 4 × 4 Bayer matrix nudges each pixel before the match, giving the cross-hatched gradients of 16-bit art. Stable from frame to frame, so it does not shimmer when layers move.</li>
+    <li><strong>Diffusion</strong>: Floyd–Steinberg pushes each pixel's error to its neighbours. Smoother, noisier, and it can crawl in motion.</li>
+  </ul>
+</section>
+
+<section id="depth">
+  <h2>Depth layers</h2>
+  <p>To scroll at different speeds, the picture has to be cut by distance. There are two ways to measure it:</p>
+  <ul>
+    <li><strong>Fast</strong> guesses from what is usually true in photos: lower in the frame is nearer, hazier and bluer is farther, sharper detail is nearer.</li>
+    <li><strong>AI</strong> runs the Depth Anything V2 Small model in the browser through transformers.js. It is downloaded once (27 MB) and takes about two seconds a picture. It separates objects far better.</li>
+  </ul>
+  <p>The depth is split into 2–5 bands at its natural gaps, and tiny pieces join their neighbour. Each band becomes a layer, from 0.40× for the farthest to 0.62× for the nearest. When a near layer slides, it uncovers what was behind it, so each layer's holes are filled with the colours around them. A brush fixes anything that landed in the wrong layer.</p>
+</section>
+
+<section id="parallax">
+  <h2>Parallax maths</h2>
+  <p>Each layer has a factor <code>f</code>: how far it moves for each pixel the camera moves. The sky is near 0, the floor's front edge is 1, a frame in front is more than 1. For a camera at <code>cam</code> on a course of <code>CAM</code> pixels, a layer is drawn at</p>
+  <p><code>x = −(cam · f + (CAM − CAM · f) / 2)</code></p>
+  <p>The second term keeps every layer centred when the camera is in the middle, so slow layers do not drift off to one side. A layer has to be at least <code>W + CAM · (1 + f) / 2</code> pixels wide to cover the screen at both ends of the course. That is why the picture gets wider sides: its own edges, mirrored, lowered and darkened so they read as more of the same place.</p>
+  <figure>
+    <svg viewBox="0 0 640 250" role="img" aria-label="Diagram: seven layers stacked from back to front, each bar longer the faster it scrolls: sky 0.05, far hills 0.18, near hills 0.32, picture 0.40 to 0.62, crowd 0.66, floor 0.6 to 1, front frame 1.3">
+      <rect width="640" height="250" fill="#22172d"/>
+      <g font-family="Work Sans, sans-serif" font-size="14" fill="#f3ece0">
+        <text x="16" y="30">Sky</text><rect x="170" y="18" width="21" height="16" fill="#b8a9c2"/><text x="200" y="31" fill="#b8a9c2">0.05×</text>
+        <text x="16" y="60">Far hills</text><rect x="170" y="48" width="77" height="16" fill="#b8a9c2"/><text x="256" y="61" fill="#b8a9c2">0.18×</text>
+        <text x="16" y="90">Near hills</text><rect x="170" y="78" width="137" height="16" fill="#b8a9c2"/><text x="316" y="91" fill="#b8a9c2">0.32×</text>
+        <text x="16" y="120">Picture layers</text><rect x="170" y="108" width="171" height="16" fill="#7fd4c1"/><rect x="341" y="108" width="94" height="16" fill="#7fd4c1" opacity=".55"/><text x="444" y="121" fill="#b8a9c2">0.40–0.62×</text>
+        <text x="16" y="150">Crowd</text><rect x="170" y="138" width="282" height="16" fill="#b8a9c2"/><text x="461" y="151" fill="#b8a9c2">0.66×</text>
+        <text x="16" y="180">Floor, line by line</text><rect x="170" y="168" width="257" height="16" fill="#ff4d3d" opacity=".55"/><rect x="427" y="168" width="171" height="16" fill="#ff4d3d"/><text x="16" y="198" fill="#b8a9c2" font-size="12">0.6× at the back, 1× at the front</text>
+        <text x="16" y="232">Front frame</text><rect x="170" y="220" width="456" height="16" fill="#f3ece0" opacity=".8"/><text x="560" y="214" fill="#b8a9c2">1.3×</text>
+      </g>
+    </svg>
+    <figcaption>The fighting template's layers. Bar length is the scroll factor.</figcaption>
+  </figure>
+</section>
+
+<section id="floor">
+  <h2>The floor</h2>
+  <p>A flat floor seen at an angle should move slowly at the back and fast at the front. Arcade boards did it by changing the scroll for every line of the screen during the frame. STAGE SELECT does the same: each of the floor's lines is drawn with its own factor, from 0.6 at the back to 1 at the front, so the slabs fan out as the camera moves.</p>
+  <p>The <a href="../studies/beach-base/">Beach base</a> study uses the trick on a whole aerial picture: every row of the view scrolls a little faster than the row above.</p>
+</section>
+
+<section id="life">
+  <h2>Life</h2>
+  <p>The picture is read for three things, and each animated layer becomes eight frames played at 8 per second:</p>
+  <ul>
+    <li><strong>Water</strong>: below the horizon, with horizontal ripples that repeat. It shimmers by cycling through its own palette colours.</li>
+    <li><strong>Plants</strong>: green with texture, or grass of any colour by the vertical grain of its blades. They sway by a pixel.</li>
+    <li><strong>Lights</strong>: small spots much brighter than around them. They flicker.</li>
+  </ul>
+  <p>A weather is chosen from the scene: fireflies and stars at night, leaves where there is a lot of green, embers under a warm sky, dust otherwise. Rain and snow can be picked by hand. The crowd jumps when a hit lands.</p>
+</section>
+
+<section id="genres">
+  <h2>Three genres</h2>
+  <div class="two">
+    <figure>
+      <img src="../docs/side-scroller-harbour.png" alt="A night harbour as an endless side-scroller, a test runner jumping in front of a skyline with lit windows" width="768" height="448" loading="lazy">
+      <figcaption><strong>Side-scroller.</strong> The camera runs forever. Every layer repeats: its last stretch is faded into its start through the dither, so there is no seam and no mirror.</figcaption>
+    </figure>
+    <figure>
+      <img src="../docs/shooter-ruins.png" alt="Sunset ruins as an upright shooter, mesas and columns repeating downward under a small test ship" width="448" height="768" loading="lazy" style="max-width:260px">
+      <figcaption><strong>Vertical shooter.</strong> The screen stands upright. The depth layers stack and scroll down at their own speeds under clouds.</figcaption>
+    </figure>
+  </div>
+  <p>The <strong>fighting</strong> template has a short camera course, the line-scroll floor, the crowd and two original test fighters with health bars and a clock. All three have a test character so the stage's scale can be felt; leave the controls alone and the computer plays.</p>
+</section>
+
+<section id="export">
+  <h2>Export</h2>
+  <ul>
+    <li><strong>GIF</strong> or <strong>WebM</strong> of what the stage shows, 2–8 seconds at 1–4×. The GIF uses the stage's own palette, so its pixels are exact.</li>
+    <li><strong>Layers + engines</strong>: a zip with each layer as a PNG (animated ones as frame sheets), <code>stage.json</code> with positions, factors and the palette, a Godot 4.3+ scene using <code>Parallax2D</code>, a Phaser 3 scene and the single HTML player. The floor becomes thin strips, each with its factor.</li>
+    <li><strong>Single HTML</strong>: one file that plays the stage on its own.</li>
+  </ul>
+</section>
+
+<section id="studies">
+  <h2>App and studies</h2>
+  <p>The app uses general rules so it works on any picture. A <a href="../studies/">study</a> redraws one picture by hand, with every choice made for it. Comparing the two shows what the rules miss.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th></th><th>App</th><th>Study</th></tr></thead>
+    <tbody>
+      <tr><td>Sky</td><td>grown from the top by colour</td><td>same, with limits tuned for the photo</td></tr>
+      <tr><td>Grade</td><td>none; colours as they are</td><td>pushed per material: moss greener, rust warmer, sea teal</td></tr>
+      <tr><td>Sides</td><td>the picture's edges, mirrored</td><td>painted to fit: moss slopes, rock pillars, a massif</td></tr>
+      <tr><td>Depth</td><td>estimated, cut into bands</td><td>chosen: one tower layer, or row-by-row ground, or loops</td></tr>
+      <tr><td>Motion</td><td>water, plants, lights by rule</td><td>what that place would do: steam, engines turning, an eye blinking</td></tr>
+      <tr><td>Removed</td><td>overlaid text</td><td>captions, pointers, and things that should move but would freeze</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="limits">
+  <h2>Limits</h2>
+  <ul>
+    <li>The fast depth guess puts tall near things (grass, a tree in front) in the back. Use the AI depth or the brush.</li>
+    <li>What a near layer uncovers is filled smoothly, without texture; a long camera swing shows it.</li>
+    <li>Calm, flat water is not found as water; only water with ripples is.</li>
+    <li>In the shooter the picture is still seen from the side, not from above.</li>
+    <li>Big GIFs are big: about 1.4 MB a second at 2×.</li>
+  </ul>
+</section>
+
+<nav class="pager" aria-label="Next">
+  <a href="../">← Make a stage</a>
+  <a href="../studies/">See the studies →</a>
+</nav>
+</div>
+</div>
+</main>
+<footer>STAGE SELECT · <a href="https://github.com/saulofilho/stage-select">source on GitHub</a></footer>
+</body>
+</html>

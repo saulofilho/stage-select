@@ -4,7 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>STAGE SELECT</title>
-<meta name="claude:search" content="STAGE SELECT turns any image into a pixel-art game stage: a fighting-game arena, an endless side-scroller or an upright vertical shooter. Drop or paste a picture and it is cropped to the resolution of a chosen hardware style (arcade, 16-bit consoles, a 4-green handheld), reduced to one palette taken from it with ordered or diffusion dithering, cut into depth layers (fast estimate or an in-browser AI depth model, fixable with a brush), split into sky, image, floor and frame layers that scroll at different speeds, and brought to life on its own: water shimmers by palette cycling, plants sway, lights flicker, a weather suited to the scene falls, and the crowd cheers at hits. Two original test fighters walk, jump, punch and kick on it with a following camera and a HUD, to feel the stage's scale. Exports a GIF or WebM of the stage, a zip of PNG layers with a JSON description, a Godot 4 scene and a Phaser 3 scene, or one self-contained HTML player. Three painted example pictures ship with it. Runs in the browser; the image never leaves the machine.">
+<meta name="claude:search" content="STAGE SELECT turns any image into a pixel-art game stage: a fighting-game arena, an endless side-scroller or an upright vertical shooter. Drop or paste a picture and it is cropped to the resolution of a chosen hardware style (arcade, 16-bit consoles, a 4-green handheld), reduced to one palette taken from it with ordered or diffusion dithering, cut into depth layers (fast estimate or an in-browser AI depth model, fixable with a brush), split into sky, image, floor and frame layers that scroll at different speeds, and brought to life on its own: water shimmers by palette cycling, plants sway, lights flicker, a weather suited to the scene falls, and the crowd cheers at hits. Two original test fighters walk, jump, punch and kick on it with a following camera and a HUD, to feel the stage's scale. Exports a GIF or WebM of the stage, a zip of PNG layers with a JSON description, a Godot 4 scene and a Phaser 3 scene, or one self-contained HTML player. Three painted example pictures and the Moss tower photo ship with it. A How it works guide explains the pipeline, and a Studies section shows photos redrawn by hand as stages: Moss tower, Beach base, Landing and Fern hollow. Runs in the browser; the image never leaves the machine.">
+<meta name="description" content="Drop, paste or pick any image and STAGE SELECT turns it into a pixel-art arcade stage: fighting arena, side-scroller or vertical shooter, with parallax layers, a console palette and life of its own. Runs in the browser.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#170f1f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="STAGE SELECT">
+<meta property="og:title" content="STAGE SELECT · any image becomes a pixel arcade stage">
+<meta property="og:description" content="Drop any picture; get a scrolling pixel stage with parallax layers, a console palette and life of its own. Export GIF, video, layers, Godot or Phaser.">
+<meta property="og:url" content="https://saulofilho.github.io/stage-select/">
+<meta property="og:image" content="https://saulofilho.github.io/stage-select/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Four pixel arcade stages made from photos, behind the STAGE SELECT title">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="STAGE SELECT · any image becomes a pixel arcade stage">
+<meta name="twitter:image" content="https://saulofilho.github.io/stage-select/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Work+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -74,6 +91,10 @@ body.drag .cab{border-color:var(--hot)}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:0;font-size:15px}
 dt{color:var(--dim)}dd{margin:0}
 .note{font-size:14px;color:var(--dim);margin-top:14px}
+.links{display:flex;gap:18px;margin-left:auto}
+.links a{font:10px/1 "Press Start 2P",monospace;color:var(--ink);text-decoration:none;padding:12px 0;border-bottom:3px solid var(--hot)}
+.links a:hover{color:var(--hot)}
+.links a:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -81,6 +102,7 @@ dt{color:var(--dim)}dd{margin:0}
 <header>
   <h1>STAGE SELECT</h1>
   <p>Drop, paste or pick any image. It becomes a scrolling arcade stage.</p>
+  <nav class="links" aria-label="Site"><a href="guide/">How it works</a><a href="studies/">Studies</a></nav>
 </header>
 
 <div class="top">

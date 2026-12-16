@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studies · STAGE SELECT</title>
+<meta name="description" content="Hand-made STAGE SELECT studies: photos redrawn one by one as pixel arcade stages, each with its own layers, palette and moving parts, and notes on how it was done.">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="STAGE SELECT">
+<meta property="og:title" content="Studies · STAGE SELECT">
+<meta property="og:description" content="Photos redrawn by hand as pixel arcade stages, with notes on how each was done.">
+<meta property="og:url" content="https://saulofilho.github.io/stage-select/studies/">
+<meta property="og:image" content="https://saulofilho.github.io/stage-select/studies/moss-tower/thumb.png">
+<meta property="og:image:width" content="1152">
+<meta property="og:image:height" content="672">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://saulofilho.github.io/stage-select/studies/moss-tower/thumb.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Work+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<nav class="nav" aria-label="Site">
+  <a class="brand" href="../">STAGE SELECT</a>
+  <a href="../">Make a stage</a>
+  <a href="../guide/">How it works</a>
+  <a href="./" aria-current="page">Studies</a>
+</nav>
+<main>
+<p class="kicker">Studies</p>
+<h1>One photo, one stage, by hand</h1>
+<p class="lede">The app turns any picture into a stage with general rules. A study does the same for one picture with choices made just for it: where the sky ends, which colours to push, what should move. They are the bar the app is aiming at.</p>
+
+<div class="cards">
+  <a class="card" href="moss-tower/">
+    <img src="moss-tower/thumb.png" alt="Moss tower: rusted tanks under moss, a crowd on a stone floor" width="1152" height="672" loading="lazy">
+    <div><i>Fighting</i><b>01 Moss tower</b><span>Where it began. Rusted tanks under moss; seven layers, steam, drips and a crowd.</span></div>
+  </a>
+  <a class="card" href="beach-base/">
+    <img src="beach-base/thumb.png" alt="Beach base: a landing pad with crew over a beach, a cliff and hangars" width="1152" height="672" loading="lazy">
+    <div><i>Fighting · raster</i><b>02 Beach base</b><span>An aerial view scrolled row by row. Waves, foam on the sand, beacons and a passing craft.</span></div>
+  </a>
+  <a class="card" href="landing/">
+    <img src="landing/thumb.png" alt="Landing: a saucer with two red engines under a mossy rock" width="1152" height="672" loading="lazy">
+    <div><i>Fighting</i><b>03 Landing</b><span>A saucer under a rock of roots. Turning engines, sparks, fog and painted rock flanks.</span></div>
+  </a>
+  <a class="card" href="fern-hollow/">
+    <img src="fern-hollow/thumb.png" alt="Fern hollow: dense ferns at night with fireflies" width="1152" height="672" loading="lazy">
+    <div><i>Side-scroller</i><b>04 Fern hollow</b><span>Night undergrowth that never ends. Looping layers, fireflies, dew and a watching eye.</span></div>
+  </a>
+</div>
+
+<h2>What a study is</h2>
+<p>Each study is one page and one script. They share a small kit (<code>studies/kit.js</code>): photo sampling that melts the screen's moiré, a palette from the photo, dithered pixel layers, seamless loops, arcade fog, and the stage page with its camera, keys and layer list. Everything else (the sky rule, the grade, what is painted and what moves) is written for that one picture.</p>
+<p>The photos are pictures of a TV screen. Captions, logos and mouse pointers on them are cropped or painted out, and anything that should move in the stage but stands still in the photo is painted out and redrawn.</p>
+<div class="note"><p><strong>Adding a study.</strong> Copy a study's folder, put the new photo in as <code>source.jpg</code>, and rewrite <code>scene.js</code> for it. The page's layer list, palette swatches and controls come from the kit. Then add a card here and a thumbnail (<code>thumb.png</code>, the stage at 3×).</p></div>
+</main>
+<footer>STAGE SELECT · <a href="https://github.com/saulofilho/stage-select">source on GitHub</a></footer>
+</body>
+</html>

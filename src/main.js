@@ -27,7 +27,7 @@ const SAMPLES = [
   ['examples/lake.png', 'Lake'],
   ['examples/harbour.png', 'Harbour'],
   ['examples/ruins.png', 'Ruins'],
-  ['samples/moss-tower.jpg', 'Moss tower'],
+  ['studies/moss-tower/source.jpg', 'Moss tower'],
   ['samples/catalina-coast.jpg', 'Coast'],
   ['samples/catalina-sunset.jpg', 'Sunset'],
   ['samples/big-sur-road.jpg', 'Road'],

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Landing · STAGE SELECT study</title>
+<meta name="description" content="A STAGE SELECT study: a saucer landed under a rock hung with roots, redrawn as a 384×224 fighting stage with turning engines, flickering lamps and rolling fog.">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../../icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="STAGE SELECT">
+<meta property="og:title" content="Landing · STAGE SELECT study">
+<meta property="og:description" content="A saucer landed under a rock hung with roots, redrawn as a 384×224 fighting stage with turning engines, sparks and fog.">
+<meta property="og:url" content="https://saulofilho.github.io/stage-select/studies/landing/">
+<meta property="og:image" content="https://saulofilho.github.io/stage-select/studies/landing/thumb.png">
+<meta property="og:image:width" content="1152">
+<meta property="og:image:height" content="672">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://saulofilho.github.io/stage-select/studies/landing/thumb.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Work+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../site.css">
+</head>
+<body>
+<nav class="nav" aria-label="Site">
+  <a class="brand" href="../../">STAGE SELECT</a>
+  <a href="../../">Make a stage</a>
+  <a href="../../guide/">How it works</a>
+  <a href="../" aria-current="page">Studies</a>
+</nav>
+<main>
+<p class="kicker">Study 03 · fighting stage</p>
+<h1>Landing</h1>
+<p class="lede">A saucer set down on a stone plaza, under a rock hung with roots. A frontal picture with a clear sky, so it is cut the classic arcade way: sky, two ridges, the picture, the floor and a frame. Its two engines turn and breathe red.</p>
+
+<div class="cab">
+  <canvas id="stage" width="384" height="224" aria-label="Pixel fighting stage: a large saucer with two glowing red engines landed under a mossy rock, on a stone plaza with fog and sparks, framed by dark rock pillars"></canvas>
+  <div class="load" id="load">loading…</div>
+</div>
+<div class="bar">
+  <button id="left" aria-label="Camera left">◀</button>
+  <button id="right" aria-label="Camera right">▶</button>
+  <button id="auto" aria-pressed="true">Auto camera</button>
+  <button id="anim" aria-pressed="true">Animation</button>
+</div>
+<p class="hint">Arrow keys or drag the picture to move the camera. Turn layers off below to see each one move on its own.</p>
+
+<div class="grid">
+  <section>
+    <h2>Layers</h2>
+    <p>The ship fills the picture from edge to edge, so the camera course is shorter here (160 px) and the flanks beyond the picture are painted rock, never a mirror: a mirror would grow a second saucer rim.</p>
+    <div id="layers"></div>
+    <h2>Palette</h2>
+    <p>30 colours from the picture, five steps of engine heat from white to deep red, and five sky greys.</p>
+    <div class="pal" id="pal"></div>
+  </section>
+  <section>
+    <h2>The photo</h2>
+    <figure>
+      <img src="source.jpg" alt="The photo: a large saucer-shaped ship with two round glowing red engines, landed on a plaza under a huge rock covered in moss and hanging roots" width="1200" height="720">
+      <figcaption>Photo of a TV screen. A caption in the corner and a mouse pointer were left out.</figcaption>
+    </figure>
+  </section>
+</div>
+
+<h2>How it was made</h2>
+<ol class="steps">
+  <li><strong>Sky out.</strong> A flood fill from the top runs through light grey pixels and stops at the rocks and the hull. A light blur first melts the screen's moiré.</li>
+  <li><strong>Find the glow.</strong> Inside two circles drawn by hand on the engines, pixels much redder than they are green or blue are the glow. They get their own five-step heat ramp.</li>
+  <li><strong>Grade, then 30 colours.</strong> Rust and glow warmer, moss and painted metal greener, more contrast, then k-means and a 4 × 4 ordered dither.</li>
+  <li><strong>Eight frames.</strong> In each, the glow is redrawn from its distance to the engine's centre, plus six blades that turn and a slow breath. The roots under the rock swing up to a pixel and a half.</li>
+  <li><strong>Painted flanks.</strong> Left of the picture, moss-capped pillars step down; right of it, the massif rises out of the frame. Both use the picture's moss and rock colours and darken away from it.</li>
+  <li><strong>The rest.</strong> Two ridges in sky greys, clouds, a plaza of worn slabs whose puddles hold the engines' red, lamps that flicker and spit sparks, ship lights, fog rolling at its own speed, and dark pillars with roots at both ends of the world.</li>
+</ol>
+
+<nav class="pager" aria-label="Studies">
+  <a href="../beach-base/">← Beach base</a>
+  <a href="../fern-hollow/">Next: Fern hollow →</a>
+</nav>
+</main>
+<script type="module" src="scene.js"></script>
+</body>
+</html>

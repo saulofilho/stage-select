@@ -194,6 +194,20 @@ plateia), pronto para ver, gravar como GIF ou levar para um engine.
   fatores, repetições e a animação certos; o HTML único toca sozinho só com as
   cores da paleta; 9 imagens × 6 presets × 3 gêneros (162 quadros) e 36
   pacotes sem erro, todos na paleta. O Phaser não foi testado num jogo de verdade.
+- **Site: guia e estudos — feito (2026-12-16).** Guia "How it works"
+  (`guide/`, em formato de wiki com sumário: presets, céu, paleta e pontilhado,
+  camadas, a conta do parallax, chão linha a linha, vida, gêneros, exportação,
+  app × estudo, limites). Seção "Studies" (`studies/`) com estudos feitos à mão,
+  um por foto, sobre um kit comum (`studies/kit.js`): 01 Torre de Musgo (o
+  protótipo, portado e traduzido), 02 Beach base (vista aérea com parallax
+  linha a linha, ondas e espuma, nave da foto apagada e trocada por uma
+  original), 03 Landing (motores que giram e pulsam, faíscas, neblina, laterais
+  de rocha pintadas), 04 Fern hollow (side-scroller sem fim, vagalumes, orvalho,
+  o olho que pisca). Torre de Musgo virou exemplo no app
+  (`studies/moss-tower/source.jpg`). Ícone em pixel (`icon.svg` + PNGs) e imagem
+  de compartilhamento (`og.png`, 1200×630) com Open Graph e Twitter em todas as
+  páginas. As fotos dos estudos são fotos da tela de uma TV; legendas e cursor
+  saíram no recorte.
 - Limites conhecidos: nuvem clara colada na borda fica como parte da imagem;
   chão é sempre de lajes; processamento ainda na thread principal;
   no preset Mega Drive a grade de 9 bits junta cores e sobram 10–15 das 24 pedidas;

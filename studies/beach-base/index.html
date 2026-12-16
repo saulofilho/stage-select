@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beach base · STAGE SELECT study</title>
+<meta name="description" content="A STAGE SELECT study: an aerial photo of a beach base, redrawn as a fighting stage on a landing pad. The ground scrolls row by row, waves roll and an original craft flies over.">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../../icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="STAGE SELECT">
+<meta property="og:title" content="Beach base · STAGE SELECT study">
+<meta property="og:description" content="An aerial photo of a beach base, redrawn as a 384×224 fighting stage on a landing pad, with the ground scrolling row by row.">
+<meta property="og:url" content="https://saulofilho.github.io/stage-select/studies/beach-base/">
+<meta property="og:image" content="https://saulofilho.github.io/stage-select/studies/beach-base/thumb.png">
+<meta property="og:image:width" content="1152">
+<meta property="og:image:height" content="672">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://saulofilho.github.io/stage-select/studies/beach-base/thumb.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Work+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../site.css">
+</head>
+<body>
+<nav class="nav" aria-label="Site">
+  <a class="brand" href="../../">STAGE SELECT</a>
+  <a href="../../">Make a stage</a>
+  <a href="../../guide/">How it works</a>
+  <a href="../" aria-current="page">Studies</a>
+</nav>
+<main>
+<p class="kicker">Study 02 · fighting stage, raster parallax</p>
+<h1>Beach base</h1>
+<p class="lede">An aerial picture: sea, beach, cliff and a base of hangars, seen from above. The fight happens on a landing pad over the edge, and the whole ground below scrolls row by row, slow at the horizon and faster near the pad.</p>
+
+<div class="cab">
+  <canvas id="stage" width="384" height="224" aria-label="Pixel fighting stage: a landing pad with crew above a beach base, waves rolling on the sand below, an original craft flying over and palm fronds in front"></canvas>
+  <div class="load" id="load">loading…</div>
+</div>
+<div class="bar">
+  <button id="left" aria-label="Camera left">◀</button>
+  <button id="right" aria-label="Camera right">▶</button>
+  <button id="auto" aria-pressed="true">Auto camera</button>
+  <button id="anim" aria-pressed="true">Animation</button>
+</div>
+<p class="hint">Arrow keys or drag the picture to move the camera. Turn layers off below to see each one move on its own.</p>
+
+<div class="grid">
+  <section>
+    <h2>Layers</h2>
+    <p>The picture is one tilted ground, so it is not cut into cards. Each of its 178 visible rows scrolls at its own speed, from 0.34× at the top to 0.52× at the pad: the same trick as the floor, used on the whole view.</p>
+    <div id="layers"></div>
+    <h2>Palette</h2>
+    <p>28 colours from the photo, plus five accents it does not have: two engine blues, a beacon red, hazard yellow and a foam white.</p>
+    <div class="pal" id="pal"></div>
+  </section>
+  <section>
+    <h2>The photo</h2>
+    <figure>
+      <img src="source.jpg" alt="The photo: aerial view of a tropical beach with a cliff, palms, arched hangars and a ship flying over the sea" width="1200" height="720">
+      <figcaption>Photo of a TV screen. The ship flying over the water and a mouse pointer were painted out of the stage.</figcaption>
+    </figure>
+  </section>
+</div>
+
+<h2>How it was made</h2>
+<ol class="steps">
+  <li><strong>Sea, sand, land.</strong> A line drawn by hand along the cliff separates land from shore. Left of it, warm pixels are sand, the rest sea, and the brightest sea is foam.</li>
+  <li><strong>Paint the ship out.</strong> The craft in the photo would stay frozen in the air, so its box is covered with the sea and sand just above and below it.</li>
+  <li><strong>Grade per kind.</strong> Sea goes teal, sand warmer, jungle greener, then 28 colours with a 4 × 4 ordered dither, plus five hand-picked accents.</li>
+  <li><strong>Raster parallax.</strong> Seen from above there is no sky and no clean layer to cut: everything is ground. So the picture scrolls one row at a time, each row a little faster than the one above it, which reads as looking down at a tilted plane.</li>
+  <li><strong>Eight frames of ground.</strong> Wave crests drift toward the shore, foam runs up the sand and back, and the jungle stirs by one pixel. Beacons blink on the hangars.</li>
+  <li><strong>The pad and the air.</strong> Steel plates in perspective with a hazard edge and a painted ring, crew in flight suits, gulls over the water, an original craft that crosses every 15 seconds with its shadow on the sea, and palm fronds hanging in at both ends of the world.</li>
+</ol>
+
+<nav class="pager" aria-label="Studies">
+  <a href="../moss-tower/">← Moss tower</a>
+  <a href="../landing/">Next: Landing →</a>
+</nav>
+</main>
+<script type="module" src="scene.js"></script>
+</body>
+</html>
