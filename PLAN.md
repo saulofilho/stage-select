@@ -126,9 +126,22 @@ plateia), pronto para ver, gravar como GIF ou levar para um engine.
   a paleta. Verificado: nas 36 combinações (6 imagens × 6 presets) todo pixel da
   tela está na paleta e na grade de bits do hardware; 20–230 ms por montagem.
   Os presets imitam o visual de cada máquina, não são emulação exata.
+- **Fase 2 — feita.** A imagem vira de 2 a 5 camadas por profundidade, cada uma
+  com sua velocidade (longe 0,40× → perto 0,62×). Profundidade **rápida**
+  (altura, névoa e nitidez, suavizada respeitando as bordas) ou **modelo de IA**
+  (Depth Anything V2 Small via transformers.js 4.3.2, 27 MB baixados uma vez do
+  Hugging Face, a imagem não sai da máquina; ~2,3 s por imagem). Cortes nos vales
+  do histograma; pedaços pequenos juntados ao vizinho; buracos atrás de cada
+  camada preenchidos por push-pull com interpolação bilinear. Editor com pincel
+  (céu ou camada), desfazer e limpar; edições guardadas em 320×192 e válidas em
+  todos os presets. Verificado: 6 imagens × 4 camadas nos dois modos, todas com as
+  4 camadas preenchidas; 72 montagens extras sem erro; 21 testes em Node.
 - Limites conhecidos: nuvem clara colada na borda fica como parte da imagem;
   chão é sempre de lajes; processamento ainda na thread principal;
-  no preset Mega Drive a grade de 9 bits junta cores e sobram 10–15 das 24 pedidas.
+  no preset Mega Drive a grade de 9 bits junta cores e sobram 10–15 das 24 pedidas;
+  a profundidade rápida erra objetos altos e próximos (o capim da foto noturna),
+  o modo IA acerta; o preenchimento é liso, sem textura, e aparece quando a
+  câmera revela muito; o modelo roda na thread principal (a página para ~2 s).
 
 ## Opções de nome
 

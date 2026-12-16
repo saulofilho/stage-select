@@ -14,25 +14,32 @@ import { kmeans, nearest } from './core/palette.js';
 import { skyMask } from './core/sky.js';
 import { grade, mapToPalette, rampFrom, snapPalette, quantizeRGBA, remapper } from './core/quantize.js';
 import { presetById, geometry, need } from './core/presets.js';
+import { NO, heuristicDepth, smoothDepth, sliceBands, cleanIslands, applyOverride, bandFactor } from './core/depth.js';
+import { pushPull, fillTarget } from './core/fill.js';
 import { draw } from './render.js';
 
-export const LAYERS = [
-  { id: 'sky', name: 'Sky', f: .05 },
-  { id: 'far2', name: 'Far hills', f: .18 },
-  { id: 'far', name: 'Near hills', f: .32 },
-  { id: 'mid', name: 'Your image', f: .6 },
-  { id: 'crowd', name: 'Crowd', f: .66 },
-  { id: 'floor', name: 'Floor (per line)', f: 1 },
-  { id: 'fg', name: 'Front frame', f: 1.3 },
-];
-const ALL = Object.fromEntries(LAYERS.map(l => [l.id, true]));
+const BAND_NAMES = { 1: ['Image'], 2: ['Image far', 'Image near'], 3: ['Image far', 'Image middle', 'Image near'] };
+const bandName = (b, n) => BAND_NAMES[n]?.[b] ?? `Image ${b + 1} of ${n}`;
+
+/** Every layer, back to front, for a stage with n image bands. */
+export function layerList(n) {
+  return [
+    { id: 'sky', name: 'Sky', f: .05 },
+    { id: 'far2', name: 'Far hills', f: .18 },
+    { id: 'far', name: 'Near hills', f: .32 },
+    ...Array.from({ length: n }, (_, b) => ({ id: `img${b}`, name: bandName(b, n), f: +bandFactor(b, n).toFixed(2), band: b })),
+    { id: 'crowd', name: 'Crowd', f: .66 },
+    { id: 'floor', name: 'Floor (per line)', f: 1 },
+    { id: 'fg', name: 'Front frame', f: 1.3 },
+  ];
+}
 
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const ctx = c => c.getContext('2d', { willReadFrequently: true });
 const ramp = (arr, v) => arr[Math.max(0, Math.min(arr.length - 1, Math.floor(v * arr.length)))];
 
 /** Cover-crop the source to SW×SH, keeping a bit more of the top than the bottom. */
-function sample(src, { SW, SH }) {
+export function sample(src, { SW, SH }) {
   const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
   let cw = sw, ch = sw * SH / SW;
   if (ch > sh) { ch = sh; cw = sh * SW / SH; }
@@ -47,25 +54,35 @@ function sample(src, { SW, SH }) {
 }
 
 /**
- * The image layer, widened to cover the camera course: the image's own edges
- * are mirrored outward, sink a little and darken with distance.
+ * One image band, widened to cover the camera course: the band's own edges are
+ * mirrored outward, sink a little and darken with distance.
  */
-function buildMid(img, keep, G) {
-  const { SW, SH } = G, MW = need(G, .6), MH = G.FLOOR + 22 - G.MID_Y, TX = Math.round((MW - SW) / 2);
-  const o = new Uint8ClampedArray(MW * MH * 4), d = img.d, k0 = G.W / 384;
+function buildBand(rgba, G, f) {
+  const { SW, SH } = G, MW = need(G, f), MH = G.FLOOR + 22 - G.MID_Y, TX = Math.round((MW - SW) / 2);
+  const o = new Uint8ClampedArray(MW * MH * 4), k0 = G.W / 384;
   const reflect = v => { const p = 2 * SW; v = ((v % p) + p) % p; return v < SW ? v : p - 1 - v; };
   for (let x = 0; x < MW; x++) {
     const rel = x - TX, dist = rel < 0 ? -rel : rel >= SW ? rel - SW + 1 : 0;
     const sx = reflect(rel), drop = Math.round(dist * .14), k = 1 - Math.min(.35, dist / (380 * k0));
     for (let y = 0; y < MH; y++) {
       const sy = y - drop; if (sy < 0 || sy >= SH) continue;
-      const si = sy * SW + sx; if (!keep[si]) continue;
+      const si = (sy * SW + sx) * 4; if (!rgba[si + 3]) continue;
       const j = (y * MW + x) * 4;
-      o[j] = d[si * 4] * k; o[j + 1] = d[si * 4 + 1] * k; o[j + 2] = d[si * 4 + 2] * k; o[j + 3] = 255;
+      o[j] = rgba[si] * k; o[j + 1] = rgba[si + 1] * k; o[j + 2] = rgba[si + 2] * k; o[j + 3] = 255;
     }
   }
   const c = mk(MW, MH); ctx(c).putImageData(new ImageData(o, MW, MH), 0, 0);
   return c;
+}
+
+/** Depth 0 (far) → 1 (near) per pixel: from an AI depth image if given, else the heuristic. */
+function depthOf(img, keep, sky, G, depthSrc) {
+  if (depthSrc) {
+    const dm = sample(depthSrc, G), D = new Float32Array(G.SW * G.SH);
+    for (let i = 0; i < D.length; i++) D[i] = dm.d[i * 4] / 255;
+    return smoothDepth(D, img, keep, { iters: 1, sigma: 6 });
+  }
+  return smoothDepth(heuristicDepth(img, keep, sky.hasSky ? sky.bottom : null), img, keep);
 }
 
 function buildSky(G, top, bottom) {
@@ -146,7 +163,8 @@ const lumRange = d => {
 };
 
 /**
- * Build a stage. opt: { preset = 'free', colors, dither = 'bayer', seed = 7 }.
+ * Build a stage. opt: { preset = 'free', colors, dither = 'bayer', seed = 7,
+ *   bands = 3, depth (AI depth image, optional), override ({ w, h, data }) }.
  * Returns everything render.js needs, plus a report for the UI.
  */
 export function buildStage(src, opt = {}) {
@@ -158,8 +176,16 @@ export function buildStage(src, opt = {}) {
   // 1. image
   const img = sample(src, G);
   const sky = skyMask(img);
-  const keep = sky.mask.map(v => v ? 0 : 1);
+  const nb = Math.max(1, Math.min(5, opt.bands ?? 3));
+  const keep = applyOverride(new Uint8Array(SW * SH), sky.mask.map(v => v ? 0 : 1), SW, SH, nb, opt.override);
   grade(img, keep, { sat: opt.sat ?? 1.3 });
+  const view = img.d.slice();
+
+  // depth → bands → cleanup → hand edits
+  const D = depthOf(img, keep, sky, G, opt.depth);
+  const { bands, cuts } = sliceBands(D, keep, nb);
+  cleanIslands(bands, SW, SH, Math.round(SW * SH * .004));
+  applyOverride(bands, keep, SW, SH, nb, opt.override);
 
   // working palette, only to pick colours for the painted parts
   const pal0 = kmeans(img, keep, 24);
@@ -179,11 +205,20 @@ export function buildStage(src, opt = {}) {
     sky: buildSky(G, skyTop, skyBot),
     far2: buildHills(G, need(G, .18), mix(skyBot, midC, .3), 150 * hk, 46 * hk, 4),
     far: buildHills(G, need(G, .32), mix(skyBot, midC, .6), 164 * hk, 34 * hk, 9),
-    mid: buildMid(img, keep, G),
     floor: buildFloor(G, ramps.ground, ramps.left, skyBot),
   };
+  const list = layerList(nb);
+  for (const l of list) if (l.band !== undefined) {
+    const rgba = new Uint8ClampedArray(SW * SH * 4);
+    for (let i = 0; i < SW * SH; i++) if (bands[i] === l.band) {
+      rgba[i * 4] = img.d[i * 4]; rgba[i * 4 + 1] = img.d[i * 4 + 1]; rgba[i * 4 + 2] = img.d[i * 4 + 2]; rgba[i * 4 + 3] = 255;
+    }
+    if (l.band < nb - 1) pushPull(rgba, SW, SH, fillTarget(bands, SW, SH, l.band, NO));
+    raw[l.id] = buildBand(rgba, G, l.f);
+  }
   const S = {
     G, P, dither, sky, ramps, skyTop, skyBot, raw, layers: raw,
+    list, bands, cuts, depthMap: D, view, nb, depthSource: opt.depth ? 'ai' : 'fast',
     crowd: buildCrowd(G, pal0, R),
     frame: buildFrame(G, ramps.left, ramps.right),
     motes: Array.from({ length: Math.round(40 * G.W / 384) }, () => ({ x: R() * (G.W + G.CAM), y: (40 + R() * 140) * hk, ph: R() * 6.28, sp: .2 + R() * .5 })),
@@ -193,6 +228,7 @@ export function buildStage(src, opt = {}) {
   };
 
   // 3. one master palette from two reference frames
+  const ALL = Object.fromEntries(list.map(l => [l.id, true]));
   const ref = mk(G.W, G.H * 2), rx = ctx(ref), tmp = mk(G.W, G.H), tx = ctx(tmp);
   draw(tx, S, 0, 3, ALL); rx.drawImage(tmp, 0, 0);
   draw(tx, S, G.CAM, 3, ALL); rx.drawImage(tmp, 0, G.H);
@@ -208,7 +244,7 @@ export function buildStage(src, opt = {}) {
     x.drawImage(c, 0, 0);
     const im = x.getImageData(0, 0, c.width, c.height);
     quantizeRGBA(im.data, c.width, c.height, pal, { mode: dither, mono, lumRange: range });
-    if (id === 'mid') rim(im.data, c.width, c.height, pal);
+    if (id.startsWith('img')) rim(im.data, c.width, c.height, pal);
     x.putImageData(im, 0, 0);
     layers[id] = q;
   }

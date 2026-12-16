@@ -40,7 +40,7 @@ export function draw(g, S, cam, t, on, L = S.layers) {
   }
   if (on.far2) g.drawImage(L.far2, -off(G, cam, .18), 0);
   if (on.far) g.drawImage(L.far, -off(G, cam, .32), 0);
-  if (on.mid) g.drawImage(L.mid, -off(G, cam, .6), MID_Y);
+  for (const l of S.list) if (l.band !== undefined && on[l.id] !== false) g.drawImage(L[l.id], -off(G, cam, l.f), MID_Y);
   if (on.floor) {
     const FH = H - FLOOR;
     for (let r = 0; r < FH; r++) g.drawImage(L.floor, off(G, cam, .6 + .4 * r / Math.max(1, FH - 1)), r, W, 1, 0, FLOOR + r, W, 1);

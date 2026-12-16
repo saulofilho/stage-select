@@ -1,7 +1,10 @@
-// UI: picking images, the pixel lab (preset, dither, colours, compare),
-// camera, layer toggles and the report.
+// UI: picking images, the pixel lab (preset, dither, colours, compare), depth
+// (source, number of image layers, the layer editor brush), camera, layer
+// toggles and the report.
 
-import { buildStage, LAYERS } from './stage.js';
+import { buildStage } from './stage.js';
+import { aiDepth } from './ai-depth.js';
+import { NO } from './core/depth.js';
 import { present } from './render.js';
 import { hex } from './core/color.js';
 import { PRESETS, DITHERS, presetById } from './core/presets.js';
@@ -22,14 +25,14 @@ const SAMPLES = [
 
 /* ---------- lab settings, remembered in this browser ---------- */
 const KEY = 'stage-select:lab';
-let lab = { preset: 'cps', dither: 'bayer', colors: null };
+let lab = { preset: 'cps', dither: 'bayer', colors: null, depth: 'fast', bands: 3 };
 try { lab = { ...lab, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(lab)); } catch { } };
 
 let S = null, src = null, camN = .5, t = 0, autoT = 0, last = 0, hold = 0, drag = null, split = 0;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let auto = !reduce, anim = !reduce;
-const on = Object.fromEntries(LAYERS.map(l => [l.id, true]));
+const on = {};
 
 /* ---------- lab controls ---------- */
 const seg = (el, items, cur, pick) => {
@@ -60,8 +63,85 @@ $('compare').onclick = () => {
 };
 $('split').oninput = e => { split = Math.max(.01, e.target.value / 100); };
 
+/* ---------- depth + layer editor ---------- */
+const TINT = ['#4d7cff', '#3ddc84', '#ff8a3d', '#ff4fa3', '#ffd23f'];
+const OW = 320, OH = 192;   // overrides are stored at this size, for every preset
+seg($('depthSrc'), [{ id: 'fast', name: 'Fast' }, { id: 'ai', name: 'AI model' }], lab.depth, id => {
+  lab.depth = id; pressAll($('depthSrc'), id); save();
+  $('depthNote').textContent = id === 'ai' ? 'Downloads a 27 MB model once from Hugging Face; your image stays on this machine.' : 'Guesses depth from height, haze and detail.';
+  rebuild();
+});
+$('depthNote').textContent = lab.depth === 'ai' ? 'Downloads a 27 MB model once from Hugging Face; your image stays on this machine.' : 'Guesses depth from height, haze and detail.';
+seg($('bandCount'), [2, 3, 4, 5].map(n => ({ id: String(n), name: String(n) })), String(lab.bands), id => {
+  lab.bands = +id; pressAll($('bandCount'), id); save(); rebuild();
+});
+
+let brush = 1, size = 10, painting = null;
+function brushUI() {
+  const items = [{ id: '0', name: 'Sky' }, ...Array.from({ length: S.nb }, (_, b) => ({ id: String(b + 1), name: S.list.find(l => l.band === b).name.replace('Image ', '') || String(b + 1) }))];
+  if (brush > S.nb) brush = S.nb;
+  seg($('brush'), items, String(brush), id => { brush = +id; pressAll($('brush'), id); });
+  $('brush').querySelectorAll('button').forEach(b => { const k = +b.dataset.id; if (k) b.style.boxShadow = `inset 0 -4px 0 ${TINT[k - 1]}`; });
+  $('undo').disabled = !src.undo.length;
+  $('clearEdits').disabled = !src.override;
+}
+$('size').oninput = e => { size = +e.target.value; };
+
+const ed = $('editor'), ex = ed.getContext('2d');
+function drawEditor() {
+  const { SW, SH } = S.G;
+  ed.width = SW; ed.height = SH;
+  const im = ex.createImageData(SW, SH), v = S.view, show = $('tint').checked;
+  const rgb = TINT.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+  for (let i = 0; i < SW * SH; i++) {
+    const b = S.bands[i];
+    let r = v[i * 4], g2 = v[i * 4 + 1], bl = v[i * 4 + 2];
+    if (b === NO) { const c = ((i % SW) >> 2 ^ (i / SW >> 2)) & 1 ? 40 : 28; r = g2 = bl = c; }
+    else if (show) { const t = rgb[b]; r = r * .5 + t[0] * .5; g2 = g2 * .5 + t[1] * .5; bl = bl * .5 + t[2] * .5; }
+    im.data[i * 4] = r; im.data[i * 4 + 1] = g2; im.data[i * 4 + 2] = bl; im.data[i * 4 + 3] = 255;
+  }
+  ex.putImageData(im, 0, 0);
+}
+$('tint').onchange = () => S && drawEditor();
+
+let lastPt = null;
+function stroke(e) {
+  const r = ed.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  // fill the gap since the last event, so fast strokes stay continuous
+  if (lastPt) {
+    const dx = (x - lastPt[0]) * S.G.SW, dy = (y - lastPt[1]) * S.G.SH, n = Math.floor(Math.hypot(dx, dy) / Math.max(1, size / 3));
+    for (let k = 1; k < n; k++) dab(lastPt[0] + (x - lastPt[0]) * k / n, lastPt[1] + (y - lastPt[1]) * k / n);
+  }
+  dab(x, y); lastPt = [x, y];
+}
+function dab(x, y) {
+  const ov = src.override, rad = size / 2;
+  const cx = x * OW, cy = y * OH, rx = rad * OW / S.G.SW;
+  for (let yy = Math.floor(cy - rx); yy <= cy + rx; yy++) for (let xx = Math.floor(cx - rx); xx <= cx + rx; xx++) {
+    if (xx < 0 || yy < 0 || xx >= OW || yy >= OH || (xx - cx) ** 2 + (yy - cy) ** 2 > rx * rx) continue;
+    ov.data[yy * OW + xx] = brush;
+  }
+  ex.fillStyle = brush ? TINT[brush - 1] : '#222';
+  ex.beginPath(); ex.arc(x * S.G.SW, y * S.G.SH, rad, 0, 7); ex.fill();
+}
+ed.addEventListener('pointerdown', e => {
+  if (!S) return;
+  if (!src.override) src.override = { w: OW, h: OH, data: new Int8Array(OW * OH).fill(-1) };
+  src.undo.push(src.override.data.slice()); if (src.undo.length > 30) src.undo.shift();
+  painting = true; lastPt = null; ed.setPointerCapture(e.pointerId); stroke(e);
+});
+ed.addEventListener('pointermove', e => { if (painting) stroke(e); });
+const endStroke = () => { if (!painting) return; painting = false; rebuild(); };
+ed.addEventListener('pointerup', endStroke); ed.addEventListener('pointercancel', endStroke);
+$('undo').onclick = () => { const d = src.undo.pop(); if (d) { src.override.data = d; rebuild(); } };
+$('clearEdits').onclick = () => { if (src.override) src.undo.push(src.override.data.slice()); src.override = null; rebuild(); };
+
 /* ---------- layers + report ---------- */
-$('layers').innerHTML = LAYERS.map(l => `<label class="layer"><input type="checkbox" checked data-id="${l.id}"><span class="box"></span><span>${l.name}</span><span class="track"><i style="width:${l.f / 1.3 * 100}%"></i></span><span class="num">${l.id === 'floor' ? '0.6–1' : l.f}×</span></label>`).join('');
+function layersUI() {
+  for (const l of S.list) if (!(l.id in on)) on[l.id] = true;
+  $('layers').innerHTML = S.list.map(l => `<label class="layer"><input type="checkbox" ${on[l.id] ? 'checked' : ''} data-id="${l.id}"><span class="box"></span><span>${l.band !== undefined ? `<b class="dot" style="background:${TINT[l.band]}"></b>` : ''}${l.name}</span><span class="track"><i style="width:${l.f / 1.3 * 100}%"></i></span><span class="num">${l.id === 'floor' ? '0.6–1' : l.f}×</span></label>`).join('');
+}
 $('layers').addEventListener('change', e => { const id = e.target.dataset.id; if (id) on[id] = e.target.checked; });
 
 const depth = b => b >= 8 ? '24-bit' : `${b * 3}-bit (${(2 ** (b * 3)).toLocaleString('en')} colours)`;
@@ -72,6 +152,7 @@ function report() {
     ['Screen', `${S.G.W} × ${S.G.H}`],
     ['Colour depth', S.P.fixed ? 'fixed palette' : depth(S.P.bits)],
     ['On screen', `${S.pal.length} colours`],
+    ['Depth', `${S.depthSource === 'ai' ? 'AI model' : 'fast estimate'}, ${S.nb} image layers`],
     ['Sky', S.sky.hasSky ? `found, ${Math.round(S.sky.frac * 100)}% of the frame` : 'none, the image fills the stage'],
     ['Built in', `${S.ms} ms`],
   ];
@@ -91,10 +172,16 @@ async function rebuild() {
   await new Promise(r => requestAnimationFrame(() => setTimeout(r)));
   if (mine !== busy) return;
   try {
-    S = buildStage(src.img, { preset: lab.preset, dither: lab.dither, colors: lab.colors ?? undefined });
+    let depth = null;
+    if (lab.depth === 'ai') {
+      try { depth = await aiDepth(src.img, m => { status.textContent = m; }); }
+      catch (e) { console.error(e); $('depthNote').textContent = 'The AI model could not load here, so the fast estimate is in use.'; }
+      if (mine !== busy) return;
+    }
+    S = buildStage(src.img, { preset: lab.preset, dither: lab.dither, colors: lab.colors ?? undefined, bands: lab.bands, depth, override: src.override });
     cv.width = scratch.width = S.G.W; cv.height = scratch.height = S.G.H;
     cv.style.aspectRatio = `${S.G.W} / ${S.G.H}`;
-    report();
+    report(); layersUI(); drawEditor(); brushUI();
     status.hidden = true;
   } catch (e) {
     console.error(e);
@@ -103,7 +190,7 @@ async function rebuild() {
 }
 
 async function use(img, name, tile) {
-  src = { img, name };
+  src = img.__src || (img.__src = { img, name, override: null, undo: [] });
   document.querySelectorAll('.tile').forEach(b => b.setAttribute('aria-current', b === tile));
   await rebuild();
 }
