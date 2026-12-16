@@ -230,3 +230,18 @@ export function drawLoop(g, c, cam, f, y = 0) {
   let x = -wrap(Math.round(cam * f), c.width);
   for (; x < W; x += c.width) g.drawImage(c, x, y);
 }
+
+/** Join two canvases of the same height side by side, b's first ov columns dithered over a's last. */
+export function joinTiles(a, b, ov) {
+  const h = a.height, w = a.width + b.width - ov, o = mk(w, h), x = ctx(o);
+  x.drawImage(a, 0, 0);
+  const A = ctx(a).getImageData(0, 0, a.width, h).data, Bd = ctx(b).getImageData(0, 0, b.width, h).data;
+  const im = x.getImageData(0, 0, w, h), q = im.data;
+  for (let y = 0; y < h; y++) for (let xx = a.width - ov; xx < w; xx++) {
+    const bx = xx - (a.width - ov), useB = bx >= ov || bay(xx, y) + .5 < bx / ov;
+    const i = (y * w + xx) * 4, j = useB ? (y * b.width + bx) * 4 : (y * a.width + xx) * 4, src = useB ? Bd : A;
+    q[i] = src[j]; q[i + 1] = src[j + 1]; q[i + 2] = src[j + 2]; q[i + 3] = src[j + 3];
+  }
+  x.putImageData(im, 0, 0);
+  return o;
+}

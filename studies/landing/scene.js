@@ -89,7 +89,6 @@ const FLANK = mk(MW, PH); {
   const put = (xx, y, c, k) => { const i = (y * MW + xx) * 4; q[i] = c[0] * k; q[i + 1] = c[1] * k; q[i + 2] = c[2] * k; q[i + 3] = 255; };
   const P = [];
   for (let xx = TX - 8, k = 0; xx > -40; k++) { const w = 26 + hash(k, 1) * 26; P.push({ cx: xx - w / 2, w, top: yl + 6 + k * 10 + hash(k, 2) * 30 }); xx -= w + 4 + hash(k, 3) * 14; }
-  for (let xx = TX + PW + 6, k = 0; xx < MW + 40; k++) { const w = 34 + hash(k, 4) * 30; P.push({ cx: xx + w / 2, w, top: Math.max(-4, yr - 10 + k * 14 + hash(k, 5) * 26) }); xx += w + 2 + hash(k, 6) * 10; }
   for (const pl of P) {
     for (let xx = Math.floor(pl.cx - pl.w / 2 - 4); xx <= pl.cx + pl.w / 2 + 4; xx++) {
       if (xx < 0 || xx >= MW || (xx >= TX && xx < TX + PW)) continue;
@@ -107,6 +106,35 @@ const FLANK = mk(MW, PH); {
       // roots: thin strands hanging from the cap down the face
       if (hash(xx, 12) > .8) { const len = 10 + hash(xx, 13) * 50, y0 = Math.max(0, Math.floor(pl.top + 3)); for (let y = y0; y < Math.min(PH, y0 + len); y++) if (bay(xx, y) > -.4) put(xx, y, MOSS[Math.min(MOSS.length - 1, 1 + (hash(xx, 14) * 3 | 0))], 1); }
     }
+  }
+  // right: the massif goes on as stacked mossy boulders, like the rock in the picture,
+  // drawn top row first so lower boulders sit in front; light from the upper left
+  const B = [];
+  for (let n = 0, y = -10; y < PH + 20; n++) {
+    // rows of uneven height; in each, boulders of very different sizes
+    const rh = 26 + hash(n, 1) * 22;
+    for (let xx = TX + PW - 30 + hash(n, 2) * 30, k = 0; xx < MW + 30; k++) {
+      const rx = 16 + hash(n, k + 3) * 30;
+      B.push({ cx: xx + rx * .6, cy: y + (hash(k, n + 7) - .5) * 14, rx, ry: rx * (.55 + hash(k, n + 9) * .3) + rh * .25 });
+      xx += rx * (1.1 + hash(k, n + 11) * .5);
+    }
+    y += rh * .8;
+  }
+  const L = [-.5, -.62, .6];
+  for (const b of B) for (let y = Math.floor(b.cy - b.ry); y <= b.cy + b.ry; y++) for (let xx = Math.floor(b.cx - b.rx); xx <= b.cx + b.rx; xx++) {
+    if (y < 0 || y >= PH || xx < TX + PW || xx >= MW) continue;
+    const nx = (xx - b.cx) / b.rx, ny = (y - b.cy) / b.ry, d = nx * nx + ny * ny + (fbm(xx / 5, y / 5) - .5) * .25;
+    if (d > 1) continue;
+    const nz = Math.sqrt(Math.max(0, 1 - d)), lit = .15 + Math.max(0, -(nx * L[0] + ny * L[1]) * .7 + nz * L[2]) * .95 + bay(xx, y) * .15 + (fbm(xx / 4, y / 4) - .5) * .3 - (d > .85 ? .3 : 0);
+    const mossy = ny < .1 && fbm(xx / 7, y / 7) > .38 || fbm(xx / 12 + 5, y / 9) > .58;
+    const c = mossy ? ramp(MOSS, lit + .15) : ramp(ROCK, lit);
+    put(xx, y, c, 1 - Math.min(.3, (xx - TX - PW) / 320));
+  }
+  // roots hang from the undersides
+  for (const b of B) for (let k = 0; k < 4; k++) {
+    const rx = Math.round(b.cx + (hash(b.cx | 0, k) - .5) * b.rx * 1.4), len = 6 + hash(k, b.cy | 0) * 26;
+    if (rx < TX + PW || rx >= MW) continue;
+    for (let y = Math.round(b.cy + b.ry * .7); y < Math.min(PH, b.cy + b.ry * .7 + len); y++) if (y >= 0) put(rx + (y % 9 < 4 ? 0 : 1) * (k & 1), y, MOSS[Math.min(MOSS.length - 1, 1 + k % 3)], 1);
   }
   x.putImageData(o, 0, 0);
 }

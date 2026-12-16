@@ -29,8 +29,8 @@ const GREEN = BASE.filter(c => c[1] > c[0] + 4), DARK = BASE.slice(0, 6);
 const idx = new Uint8Array(N);
 for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const i = y * PW + x, t = bay(x, y) * 18; idx[i] = near(p[i * 4] + t, p[i * 4 + 1] + t, p[i * 4 + 2] + t, BASE); }
 const leaf = i => { const c = BASE[idx[i]]; return c[1] > c[0] + 6 && lum(c) > 60; };
-const EYE = [862 * S, 432 * S];
-const F = 8, FR = [];
+const EYE = [862 * S, 432 * S], CREATURE = [770, 360, 250, 250].map(v => Math.round(v * S));
+const F = 8, FR = [], FRX = [];
 for (let f = 0; f < F; f++) {
   const ph = f / F * Math.PI * 2, c = mk(PW, PH), x = ctx(c), im = x.createImageData(PW, PH), q = im.data;
   for (let y = 0; y < PH; y++) for (let xx = 0; xx < PW; xx++) {
@@ -41,7 +41,21 @@ for (let f = 0; f < F; f++) {
     const a = y < 26 && bay(xx, y) + .5 > y / 26 ? 0 : 255;
     q[o] = cc[0]; q[o + 1] = cc[1]; q[o + 2] = cc[2]; q[o + 3] = a;
   }
-  x.putImageData(im, 0, 0); FR.push(loopTile(c, OV));
+  x.putImageData(im, 0, 0);
+  // a second version with the creature painted out: the dark hollow just left of
+  // it is laid over it inside a soft dithered oval. Tiles alternate between the
+  // two, so the watcher shows up once every two repeats
+  const m = mk(PW, PH), mx = ctx(m); mx.drawImage(c, 0, 0);
+  const [cx0, cy0, cw, ch] = CREATURE, md = mx.getImageData(0, 0, PW, PH), sd = x.getImageData(0, 0, PW, PH).data, DX = Math.round(cw * .8);
+  for (let y = cy0; y < cy0 + ch; y++) for (let xx = cx0; xx < cx0 + cw; xx++) {
+    const u = (xx - cx0) / cw * 2 - 1, v = (y - cy0) / ch * 2 - 1, e = 1 - Math.hypot(u, v);
+    if (e <= 0 || bay(xx, y) + .5 > e * 3) continue;
+    const i = (y * PW + xx) * 4, j = (y * PW + xx - DX) * 4;
+    md.data[i] = sd[j]; md.data[i + 1] = sd[j + 1]; md.data[i + 2] = sd[j + 2];
+  }
+  mx.putImageData(md, 0, 0);
+  FRX.push(loopTile(m, OV));
+  FR.push(loopTile(c, OV));
 }
 const TW = FR[0].width;
 
@@ -107,17 +121,18 @@ function frontFern(g, x0, f, t) {
 /* 5. things that glow */
 const FLIES = []; for (let i = 0; i < 34; i++) FLIES.push({ x: rnd() * 900, y: 40 + rnd() * 150, ph: rnd() * 6.28, sp: .3 + rnd() * .6, f: .5 + rnd() * .5 });
 const DEW = [];
-for (let tries = 0; DEW.length < 46 && tries < 5000; tries++) { const x = Math.floor(rnd() * TW), y = 20 + Math.floor(rnd() * (PH - 40)); const i = y * PW + x; if (leaf(i) && lum(BASE[idx[i]]) > 110) DEW.push({ x, y, ph: rnd() * 40 }); }
+for (let tries = 0; DEW.length < 46 && tries < 5000; tries++) { const x = Math.floor(rnd() * (PW - OV)), y = 20 + Math.floor(rnd() * (PH - 40)); const i = y * PW + x; if (leaf(i) && lum(BASE[idx[i]]) > 110) DEW.push({ x, y, ph: rnd() * 40 }); }
 
 function draw(g, cam, t, dt, on) {
   g.fillStyle = hex(DARK[0]); g.fillRect(0, 0, W, H);
   if (on.back) drawLoop(g, BACK, cam, .25);
   if (on.mid) {
-    const fr = FR[Math.floor(t * 6) % F], f = .6;
-    drawLoop(g, fr, cam, f, TOP);
-    const x0 = -wrap(Math.round(cam * f), TW);
-    for (let x = x0; x < W; x += TW) {
+    const k = Math.floor(t * 6) % F, f = .6, pos = Math.round(cam * f), first = Math.floor(pos / TW);
+    for (let n = 0, x = -wrap(pos, TW); x < W; n++, x += TW) {
+      const odd = (first + n) & 1;
+      g.drawImage(odd ? FRX[k] : FR[k], x, TOP);
       for (const d of DEW) { const tw = (t * .7 + d.ph) % 6; if (tw < .25) { g.fillStyle = hex(tw < .12 ? ACC.glint : ACC.fly2); g.fillRect(x + d.x, TOP + d.y, 1, 1); } }
+      if (odd) continue;
       // the eye: a glint that looks around, and a blink every few seconds
       const ex = Math.round(x + EYE[0]), ey = Math.round(TOP + EYE[1]), bl = (t % 4.6) < .16;
       if (bl) { g.fillStyle = hex(ramp(BASE, .3)); g.fillRect(ex - 2, ey - 1, 5, 3); }

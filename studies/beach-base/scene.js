@@ -31,7 +31,7 @@ const p = src.d, N = PW * PH;
   for (let y = y0; y < y1; y++) {
     const u = (y - y0) / (y1 - y0), sx = sa + (sb - sa) * u + (fbm(y / 7, 4) - .5) * 8;
     for (let x = x0; x < x1; x++) {
-      const e = Math.min(y - y0, y1 - y, x - x0 + 99, x1 - x) / 5;
+      const e = Math.min((y - y0) / 5, (y1 - y) / 5, (x1 - x) / 14);
       if (e < 1 && bay(x, y) + .5 > e) continue;      // dithered edge into the real picture
       const i = (y * PW + x) * 4; let c;
       if (x < sx) { const fx = Math.max(0, 2 * x0 - x - 1); c = at(fx, y); }
@@ -183,20 +183,21 @@ const BEACONS = [[780, 287, 'red'], [490, 283, 'white'], [658, 408, 'white'], [7
 const FRONDS = [];
 const fgw = W + Math.ceil(CAM * 1.3);
 for (const [x0, dir] of [[-6, 1], [fgw + 6, -1]]) for (let k = 0; k < 7; k++)
-  FRONDS.push({ x: x0, y: -6 + k * 4, a: dir > 0 ? .1 + k * .2 : Math.PI - .1 - k * .2, len: 70 + hash(k, x0) * 50, ph: k * .9, dir });
+  FRONDS.push({ x: x0, y: -8 + k * 3, a: dir > 0 ? .05 + k * .2 : Math.PI - .05 - k * .2, len: 52 + hash(k, x0) * 30, ph: k * .9, dir });
 const leafC = [col(20, 46, 26), col(40, 80, 34), col(80, 120, 46), col(140, 160, 70)];
 function frond(g, x0, y0, a, len, t, ph) {
+  // a solid fan of leaflets, dark underneath and lit along the top; they stay
+  // long to the tip so no frond thins into a bare line
   const sway = Math.sin(t * 1.1 + ph) * .06;
   for (let s = 0; s < len; s++) {
     const u = s / len, ang = a + sway * u * 2, x = x0 + Math.cos(ang) * s, y = y0 + Math.sin(ang) * s + u * u * len * .45;
-    g.fillStyle = hex(leafC[0]); g.fillRect(Math.round(x), Math.round(y), 1, 1);
-    if (s % 2) continue;
-    const lf = Math.round((1 - u) * 9 + 2), nx = -Math.sin(ang), ny = Math.cos(ang);
+    const lf = Math.round((1 - u * .6) * 10 + 3), nx = -Math.sin(ang), ny = Math.cos(ang);
     for (let side = -1; side <= 1; side += 2) for (let j = 1; j <= lf; j++) {
-      const lx = x + nx * side * j * .8 + Math.cos(ang) * j * .5, ly = y + ny * side * j * .5 + j * .7;
-      g.fillStyle = hex(leafC[Math.min(3, 1 + ((j + (side > 0 ? 1 : 0)) / lf * 2.6 | 0))]);
-      g.fillRect(Math.round(lx), Math.round(ly), 1, 1);
+      const lx = x + nx * side * j * .75 + Math.cos(ang) * j * .45, ly = y + ny * side * j * .45 + j * .75;
+      const lit = side < 0 && j < lf * .6 ? 3 : (s + j) % 5 === 0 ? 0 : side < 0 ? 2 : 1;
+      g.fillStyle = hex(leafC[lit]); g.fillRect(Math.round(lx), Math.round(ly), 1, 1);
     }
+    g.fillStyle = hex(leafC[2]); g.fillRect(Math.round(x), Math.round(y), 1, 1);
   }
 }
 
@@ -224,8 +225,14 @@ function draw(g, cam, t, dt, on) {
     const { x: sx0, y: sy } = flyX(t), sx = Math.round(sx0 - (cam - CAM / 2) * .4);
     // shadow on the water far below, then the trail, then the craft
     g.fillStyle = '#0a141a55'; g.fillRect(sx + 4, Math.round(sy + 58), 22, 2); g.fillRect(sx + 8, Math.round(sy + 57), 12, 1);
-    if (dt) { TRAIL.push({ x: sx0 + 30, y: sy + 5, life: 0 }, { x: sx0 + 26, y: sy + 10, life: 0 }); }
-    for (let i = TRAIL.length - 1; i >= 0; i--) { const tr = TRAIL[i]; tr.life += dt; if (tr.life > 1.4) { TRAIL.splice(i, 1); continue; } const px = Math.round(tr.x - (cam - CAM / 2) * .4), py = Math.round(tr.y); if (bay(px, py) + .5 > tr.life / 1.4) { g.fillStyle = tr.life < .15 ? hex(ACC.glow) : '#e8f4f6'; g.fillRect(px, py, 1, 1); } }
+    // the trail is read back from the flight path, so it always starts at the engines
+    for (let k = 1; k < 60; k++) {
+      const age = k / 42, p0 = flyX(t - age); if (p0.u > flyX(t).u) break;
+      for (const [ox, oy] of [[30, 5], [26, 10]]) {
+        const px = Math.round(p0.x + ox - (cam - CAM / 2) * .4), py = Math.round(p0.y + oy);
+        if (bay(px, py) + .5 > age / 1.4) { g.fillStyle = age < .12 ? hex(ACC.glow) : '#e8f4f6'; g.fillRect(px, py, 1, 1); }
+      }
+    }
     const flick = Math.sin(t * 40) > 0;
     SHIP.forEach((row, yy) => { for (let xx = 0; xx < row.length; xx++) { let ch = row[xx]; if (ch === '.') continue; if (flick && ch === 'e') ch = 'E'; g.fillStyle = SC[ch]; g.fillRect(sx + xx, Math.round(sy) + yy, 1, 1); } });
   }
