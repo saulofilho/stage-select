@@ -16,6 +16,7 @@ import { grade, mapToPalette, rampFrom, snapPalette, quantizeRGBA, remapper } fr
 import { presetById, geometry, need } from './core/presets.js';
 import { NO, heuristicDepth, smoothDepth, sliceBands, cleanIslands, applyOverride, bandFactor } from './core/depth.js';
 import { pushPull, fillTarget } from './core/fill.js';
+import { classify, lifeFrames, chooseWeather, isNight, isWarmSky, FRAMES } from './core/life.js';
 import { draw } from './render.js';
 
 const BAND_NAMES = { 1: ['Image'], 2: ['Image far', 'Image near'], 3: ['Image far', 'Image middle', 'Image near'] };
@@ -59,7 +60,7 @@ export function sample(src, { SW, SH }) {
  */
 function buildBand(rgba, G, f) {
   const { SW, SH } = G, MW = need(G, f), MH = G.FLOOR + 22 - G.MID_Y, TX = Math.round((MW - SW) / 2);
-  const o = new Uint8ClampedArray(MW * MH * 4), k0 = G.W / 384;
+  const o = new Uint8ClampedArray(MW * MH * 4), k0 = G.W / 384, map = new Int32Array(MW * MH).fill(-1);
   const reflect = v => { const p = 2 * SW; v = ((v % p) + p) % p; return v < SW ? v : p - 1 - v; };
   for (let x = 0; x < MW; x++) {
     const rel = x - TX, dist = rel < 0 ? -rel : rel >= SW ? rel - SW + 1 : 0;
@@ -69,9 +70,11 @@ function buildBand(rgba, G, f) {
       const si = (sy * SW + sx) * 4; if (!rgba[si + 3]) continue;
       const j = (y * MW + x) * 4;
       o[j] = rgba[si] * k; o[j + 1] = rgba[si + 1] * k; o[j + 2] = rgba[si + 2] * k; o[j + 3] = 255;
+      map[y * MW + x] = si / 4;
     }
   }
   const c = mk(MW, MH); ctx(c).putImageData(new ImageData(o, MW, MH), 0, 0);
+  c.map = map;   // which image pixel each layer pixel came from (-1: none)
   return c;
 }
 
@@ -182,6 +185,10 @@ export function buildStage(src, opt = {}) {
   const view = img.d.slice();
 
   // depth → bands → cleanup → hand edits
+  // what lives in the picture: water, plants, lights
+  let horizon = 0;
+  for (let i = 0; i < SW * SH; i++) if (sky.mask[i]) horizon = Math.max(horizon, (i / SW) | 0);
+  const life = classify(img, keep, sky.hasSky ? horizon : Math.round(SH * .3));
   const D = depthOf(img, keep, sky, G, opt.depth);
   const { bands, cuts } = sliceBands(D, keep, nb);
   cleanIslands(bands, SW, SH, Math.round(SW * SH * .004));
@@ -216,12 +223,17 @@ export function buildStage(src, opt = {}) {
     if (l.band < nb - 1) pushPull(rgba, SW, SH, fillTarget(bands, SW, SH, l.band, NO));
     raw[l.id] = buildBand(rgba, G, l.f);
   }
+  let ml = 0; for (let i = 0; i < SW * SH; i++) ml += img.d[i * 4] * .3 + img.d[i * 4 + 1] * .59 + img.d[i * 4 + 2] * .11;
+  life.night = isNight(skyTop, ml / (SW * SH), sky.hasSky);
+  life.warmSky = sky.hasSky && isWarmSky(skyTop, skyBot);
+  life.weather = chooseWeather(life);
   const S = {
+    stars: life.night && sky.hasSky ? Array.from({ length: Math.round(50 * G.W / 384) }, () => ({ x: Math.floor(R() * G.W), y: Math.floor(R() * G.H * .45), ph: R() * 6.28 })) : [],
     G, P, dither, sky, ramps, skyTop, skyBot, raw, layers: raw,
     list, bands, cuts, depthMap: D, view, nb, depthSource: opt.depth ? 'ai' : 'fast',
     crowd: buildCrowd(G, pal0, R),
     frame: buildFrame(G, ramps.left, ramps.right),
-    motes: Array.from({ length: Math.round(40 * G.W / 384) }, () => ({ x: R() * (G.W + G.CAM), y: (40 + R() * 140) * hk, ph: R() * 6.28, sp: .2 + R() * .5 })),
+    life, cheer: 0,
     birds: sky.hasSky ? Array.from({ length: 5 }, () => ({ x: R() * 600, y: (20 + R() * 50) * hk, sp: 8 + R() * 10, ph: R() * 6 })) : [],
     clouds: sky.hasSky ? 7 : 0,
     light: pal0[pal0.length - 1], dark: pal0[0],
@@ -247,6 +259,15 @@ export function buildStage(src, opt = {}) {
     if (id.startsWith('img')) rim(im.data, c.width, c.height, pal);
     x.putImageData(im, 0, 0);
     layers[id] = q;
+    // animated frames for image layers that hold water, plants or lights
+    if (id.startsWith('img') && c.map) {
+      const cl = new Uint8Array(c.width * c.height);
+      let any = 0;
+      for (let i = 0; i < cl.length; i++) { const m = c.map[i]; if (m >= 0 && (cl[i] = life.cls[m])) any++; }
+      if (any > 20) layers[id] = lifeFrames(im.data, c.width, c.height, cl, pal, FRAMES).map(f => {
+        const fc = mk(c.width, c.height); ctx(fc).putImageData(new ImageData(f, c.width, c.height), 0, 0); return fc;
+      });
+    }
   }
   S.layers = layers;
   S.pal = pal;

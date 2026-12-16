@@ -3,14 +3,18 @@
 import { fbm } from './core/noise.js';
 import { mix, hex } from './core/color.js';
 import { off } from './core/presets.js';
+import { particle, COUNT, FPS } from './core/life.js';
 
-function person(g, x, y, o, t) {
+/** A layer may be one canvas or a list of animation frames. */
+const frameOf = (c, t, anim) => Array.isArray(c) ? c[anim ? Math.floor(t * FPS) % c.length : 0] : c;
+
+function person(g, x, y, o, t, cheer) {
   const P = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
-  const fr = Math.sin(t * o.sp + o.ph) > 0 ? 1 : 0, b = fr, T = o.tall;
+  const fr = cheer ? (Math.sin(t * 14 + o.ph) > 0 ? 1 : 0) : Math.sin(t * o.sp + o.ph) > 0 ? 1 : 0, b = fr, T = o.tall;
   P('#0a0f0799', -4, -1, 9, 2);
   P('#2a2018', -2, -4, 2, 4); P('#2a2018', 1, -4, 2, 4);
   P(o.body, -3, -11 - T + b, 7, 8 + T - b); P('#0006', 2, -11 - T + b, 2, 8 + T - b);
-  if (o.cheer && fr) { P(o.body, -5, -15 - T, 2, 5); P(o.body, 4, -15 - T, 2, 5); P(o.skin, -5, -16 - T, 2, 1); P(o.skin, 4, -16 - T, 2, 1); }
+  if ((o.cheer || cheer) && fr) { P(o.body, -5, -15 - T, 2, 5); P(o.body, 4, -15 - T, 2, 5); P(o.skin, -5, -16 - T, 2, 1); P(o.skin, 4, -16 - T, 2, 1); }
   else { P(o.body, -4, -10 - T + b, 1, 5); P(o.body, 4, -10 - T + b, 1, 5); }
   P(o.skin, -2, -15 - T + b, 4, 4); P('#0005', 1, -15 - T + b, 1, 4);
   const hy = -15 - T + b;
@@ -23,7 +27,8 @@ function person(g, x, y, o, t) {
  * Draw the stage. on: { [layerId]: boolean }. L: which layer set (quantized or raw).
  * hooks: { front(g), over(g) } draw fighters before the front frame and a HUD on top.
  */
-export function draw(g, S, cam, t, on, L = S.layers, hooks = null) {
+export function draw(g, S, cam, t, on, L = S.layers, hooks = null, opts = {}) {
+  const lifeOn = opts.life !== false, weather = opts.weather && opts.weather !== 'auto' ? opts.weather : S.life.weather;
   const G = S.G, { W, H, FLOOR, MID_Y } = G, hk = H / 224;
   g.fillStyle = hex(S.dark); g.fillRect(0, 0, W, H);
 
@@ -34,6 +39,7 @@ export function draw(g, S, cam, t, on, L = S.layers, hooks = null) {
       const cx = ((i * 97 + t * (2 + i % 3)) - cam * .05) % (W + 80) - 40, cy = Math.round((10 + (i * 23) % 60) * hk), w = Math.round((24 + (i * 13) % 30) * W / 384);
       for (let a = 0; a < w; a += 2) { const hh = Math.round(Math.sin(a / w * Math.PI) * (3 + (i % 3)) * hk); g.fillRect(Math.round(cx + a), cy - hh, 2, hh + 1); }
     }
+    for (const s of S.stars) if (Math.sin(t * 2 + s.ph) > -.3) { g.fillStyle = Math.sin(t * 3 + s.ph) > .6 ? hex(S.light) : hex(mix(S.light, S.skyTop, .5)); g.fillRect(s.x - Math.round(cam * .05), s.y, 1, 1); }
     g.fillStyle = hex(mix(S.skyBot, S.dark, .8));
     for (const b of S.birds) {
       const bx = Math.round(((b.x + t * b.sp) % (W + 120)) - 60 - cam * .12), by = Math.round(b.y + Math.sin(t + b.ph) * 3), f = Math.sin(t * 9 + b.ph) > 0;
@@ -43,20 +49,15 @@ export function draw(g, S, cam, t, on, L = S.layers, hooks = null) {
   }
   if (on.far2) g.drawImage(L.far2, -off(G, cam, .18), 0);
   if (on.far) g.drawImage(L.far, -off(G, cam, .32), 0);
-  for (const l of S.list) if (l.band !== undefined && on[l.id] !== false) g.drawImage(L[l.id], -off(G, cam, l.f), MID_Y);
+  for (const l of S.list) if (l.band !== undefined && on[l.id] !== false) g.drawImage(frameOf(L[l.id], t, lifeOn), -off(G, cam, l.f), MID_Y);
   if (on.floor) {
     const FH = H - FLOOR;
     for (let r = 0; r < FH; r++) g.drawImage(L.floor, off(G, cam, .6 + .4 * r / Math.max(1, FH - 1)), r, W, 1, 0, FLOOR + r, W, 1);
   }
-  if (on.crowd) { const cx = -off(G, cam, .66); for (const p of S.crowd) person(g, cx + p.x, p.y, p, t); }
-
-  const lit = hex(S.light), dim = hex(mix(S.light, S.dark, .45)), span = W + G.CAM;
-  for (const s of S.motes) {
-    const sx = Math.round((((s.x + t * 6 * s.sp - cam * .9) % span) + span) % span), sy = Math.round(s.y + Math.sin(t * s.sp * 3 + s.ph) * 6 * hk);
-    if (sx < W) { g.fillStyle = Math.sin(t * 2 + s.ph) > .3 ? lit : dim; g.fillRect(sx, sy, 1, 1); }
-  }
+  if (on.crowd) { const cx = -off(G, cam, .66); for (const p of S.crowd) person(g, cx + p.x, p.y - (S.cheer > 0 && Math.sin(t * 14 + p.ph) > .3 ? 1 : 0), p, t, S.cheer > 0); }
 
   hooks?.front?.(g);
+  weatherDraw(g, S, weather, t, cam);
   if (on.fg) {
     const F = S.frame, fx = -off(G, cam, 1.3);
     g.fillStyle = hex(S.dark);
@@ -81,20 +82,37 @@ export function draw(g, S, cam, t, on, L = S.layers, hooks = null) {
   }
 }
 
+/** Weather particles over the scene, under the front frame. */
+function weatherDraw(g, S, kind, t, cam) {
+  const { W, H } = S.G, n = Math.round((COUNT[kind] || 0) * W / 384), k = H / 224;
+  if (!n) return;
+  const light = hex(S.light), dim = hex(mix(S.light, S.dark, .45));
+  const leaf = S.ramps.left.map(hex), warm = hex(mix([255, 170, 60], S.light, .2)), fly = hex(mix([220, 255, 110], S.light, .2));
+  for (let i = 0; i < n; i++) {
+    const p = particle(kind, i, t, W, H, cam); if (!p) continue;
+    const x = Math.round(p.x), y = Math.round(p.y);
+    if (kind === 'rain') { g.fillStyle = dim; for (let j = 0; j < p.len; j++) g.fillRect(x - Math.floor(j / 2), y + j, 1, 1); }
+    else if (kind === 'leaves') { g.fillStyle = leaf[Math.floor(p.tone * leaf.length)] || light; g.fillRect(x, y, p.flip ? 2 : 1, p.flip ? 1 : 2); }
+    else if (kind === 'embers') { if (p.fade < .25) continue; g.fillStyle = p.tone > .7 ? light : warm; g.fillRect(x, y, 1, 1); }
+    else if (kind === 'fireflies') { g.fillStyle = p.tone > .7 ? fly : dim; g.fillRect(x, y, 1, 1); if (p.tone > .9 && k > .8) { g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); } }
+    else { g.fillStyle = p.tone > .7 ? light : dim; g.fillRect(x, y, p.len, p.len); }
+  }
+}
+
 /**
  * Draw a finished frame onto g: quantized layers, then every pixel remapped to
  * the master palette. split (0…1, optional): left of it shows true colour.
  */
-export function present(g, S, cam, t, on, split, scratch, hooks = null) {
+export function present(g, S, cam, t, on, split, scratch, hooks = null, opts = {}) {
   const { W, H } = S.G;
-  draw(g, S, cam, t, on, S.layers, hooks);
+  draw(g, S, cam, t, on, S.layers, hooks, opts);
   hooks?.over?.(g);
   const im = g.getImageData(0, 0, W, H);
   S.remap(im.data);
   g.putImageData(im, 0, 0);
   if (split > 0) {
     const sx = scratch.getContext('2d');
-    draw(sx, S, cam, t, on, S.raw, hooks);
+    draw(sx, S, cam, t, on, S.raw, hooks, opts);
     hooks?.over?.(sx);
     const cut = Math.round(W * split);
     g.drawImage(scratch, 0, 0, cut, H, 0, 0, cut, H);

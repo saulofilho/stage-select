@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>STAGE SELECT</title>
-<meta name="claude:search" content="STAGE SELECT turns any image into a pixel-art fighting-game stage. Drop or paste a picture and it is cropped to the resolution of a chosen hardware style (arcade, 16-bit consoles, a 4-green handheld), reduced to one palette taken from it with ordered or diffusion dithering, cut into depth layers (fast estimate or an in-browser AI depth model, fixable with a brush), split into sky, image, floor and frame layers that scroll at different speeds, and brought to life with a crowd, clouds and drifting motes. Two original test fighters walk, jump, punch and kick on it with a following camera and a HUD, to feel the stage's scale. Runs in the browser; the image never leaves the machine.">
+<meta name="claude:search" content="STAGE SELECT turns any image into a pixel-art fighting-game stage. Drop or paste a picture and it is cropped to the resolution of a chosen hardware style (arcade, 16-bit consoles, a 4-green handheld), reduced to one palette taken from it with ordered or diffusion dithering, cut into depth layers (fast estimate or an in-browser AI depth model, fixable with a brush), split into sky, image, floor and frame layers that scroll at different speeds, and brought to life on its own: water shimmers by palette cycling, plants sway, lights flicker, a weather suited to the scene falls, and the crowd cheers at hits. Two original test fighters walk, jump, punch and kick on it with a following camera and a HUD, to feel the stage's scale. Runs in the browser; the image never leaves the machine.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Work+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -110,6 +110,12 @@ dt{color:var(--dim)}dd{margin:0}
       <p class="pnote" id="presetNote"></p>
       <div class="row"><span class="lbl">Dither</span><div class="seg" id="dithers"></div></div>
       <div class="row"><label class="lbl" for="colors">Colours</label><input type="range" id="colors" min="2" max="64" step="1"><output id="colorsOut" for="colors"></output></div>
+    </section>
+    <section class="lab" aria-label="Life">
+      <h2>Life</h2>
+      <div class="row"><span class="lbl">Image</span><label class="chk"><input type="checkbox" id="lifeOn" checked> Animate water, plants and lights</label></div>
+      <div class="row"><span class="lbl">Weather</span><div class="seg" id="weather"></div></div>
+      <p class="pnote" id="lifeNote"></p>
     </section>
     <section class="lab" aria-label="Depth layers">
       <h2>Depth layers</h2>

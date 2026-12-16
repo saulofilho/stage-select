@@ -21,6 +21,11 @@ Two original test fighters show the stage's scale: walk, jump, crouch, punch and
 kick with arrows or WASD, J and K, the on-screen buttons or a gamepad. The camera
 follows them and a HUD shows health and the clock. Leave the controls alone and
 the CPU plays both sides.
+
+The stage lives on its own: water in the picture shimmers by palette cycling,
+plants and grass sway, small lights flicker, and a weather suited to the scene
+falls (fireflies and stars at night, leaves, embers, dust, or rain and snow if you
+pick them). The crowd jumps when a hit lands.
 Everything runs in the browser; the image never leaves the machine.
 
 ```bash
@@ -33,6 +38,7 @@ npm test
 
 - `src/core/` — pure functions (noise, palette, sky mask, quantize, presets, depth, fill), tested in Node.
 - `src/ai-depth.js` — optional AI depth model, loaded on demand.
+- `src/core/life.js` — finds water, plants and lights, builds the animated frames, weather particles.
 - `src/match.js`, `src/fight-draw.js` — the test match and its drawing (logic in `src/core/fight.js`, poses in `src/core/pose.js`).
 - `src/stage.js` — builds the layers from an image.
 - `src/render.js` — draws a frame.

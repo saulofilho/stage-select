@@ -149,12 +149,26 @@ plateia), pronto para ver, gravar como GIF ou levar para um engine.
   cima de quem agacha, limites, câmera em todos os presets, poses com pés no
   chão e ossos do tamanho certo); no navegador, controle, acerto, câmera e
   Game Boy.
+- **Fase 4 — feita.** O cenário ganha vida sozinho. A imagem é lida em
+  busca de água (ondulação horizontal repetida, abaixo do horizonte), plantas
+  (verde com textura, ou capim de qualquer cor pela textura vertical das
+  folhas) e luzes (pontos pequenos muito mais claros que o entorno). As
+  camadas da imagem viram 8 quadros a 8 fps: água cicla pela própria rampa de
+  cores da paleta, plantas balançam um pixel, luzes piscam; todo pixel continua
+  na paleta. Clima automático pela cena (noite → vagalumes e estrelas, muito
+  verde → folhas, céu quente → brasas, senão poeira) ou escolhido: nenhum,
+  poeira, chuva, neve, folhas, brasas, vagalumes. A plateia pula quando um golpe
+  acerta. Painel "Life" mostra o que foi achado. Verificado: 36 testes em Node;
+  no navegador, 6 imagens × 6 presets × 8 climas (288 quadros) sem erro e todos
+  na paleta; água achada só no litoral (névoa, cristas e capim noturno ficam de
+  fora); capim noturno balança (~10 mil pixels mudam por quadro).
 - Limites conhecidos: nuvem clara colada na borda fica como parte da imagem;
   chão é sempre de lajes; processamento ainda na thread principal;
   no preset Mega Drive a grade de 9 bits junta cores e sobram 10–15 das 24 pedidas;
   a profundidade rápida erra objetos altos e próximos (o capim da foto noturna),
   o modo IA acerta; os lutadores não têm defesa nem golpes especiais (são só
-  para sentir a escala); o preenchimento é liso, sem textura, e aparece quando a
+  para sentir a escala); mar calmo e liso não é reconhecido como água; textura
+  vertical de rocha às vezes balança como planta; o preenchimento é liso, sem textura, e aparece quando a
   câmera revela muito; o modelo roda na thread principal (a página para ~2 s).
 
 ## Opções de nome

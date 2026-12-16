@@ -7,6 +7,7 @@ import { aiDepth } from './ai-depth.js';
 import { NO } from './core/depth.js';
 import { makeMatch, tick, drawMatch, drawOverlay } from './match.js';
 import { fighterColors } from './fight-draw.js';
+import { WEATHERS } from './core/life.js';
 import { present } from './render.js';
 import { hex } from './core/color.js';
 import { PRESETS, DITHERS, presetById } from './core/presets.js';
@@ -27,7 +28,7 @@ const SAMPLES = [
 
 /* ---------- lab settings, remembered in this browser ---------- */
 const KEY = 'stage-select:lab';
-let lab = { preset: 'cps', dither: 'bayer', colors: null, depth: 'fast', bands: 3 };
+let lab = { preset: 'cps', dither: 'bayer', colors: null, depth: 'fast', bands: 3, weather: 'auto', life: true };
 try { lab = { ...lab, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(lab)); } catch { } };
 
@@ -139,6 +140,18 @@ ed.addEventListener('pointerup', endStroke); ed.addEventListener('pointercancel'
 $('undo').onclick = () => { const d = src.undo.pop(); if (d) { src.override.data = d; rebuild(); } };
 $('clearEdits').onclick = () => { if (src.override) src.undo.push(src.override.data.slice()); src.override = null; rebuild(); };
 
+/* ---------- life ---------- */
+const WNAME = { auto: 'Auto', none: 'None', dust: 'Dust', rain: 'Rain', snow: 'Snow', leaves: 'Leaves', embers: 'Embers', fireflies: 'Fireflies' };
+seg($('weather'), WEATHERS.map(id => ({ id, name: WNAME[id] })), lab.weather, id => { lab.weather = id; pressAll($('weather'), id); save(); lifeNote(); });
+$('lifeOn').checked = lab.life;
+$('lifeOn').onchange = e => { lab.life = e.target.checked; save(); };
+function lifeNote() {
+  if (!S) return;
+  const L = S.life, pc = v => `${Math.round(v * 100)}%`;
+  const found = [L.share.water > .01 && `water ${pc(L.share.water)}`, L.share.plant > .01 && `plants ${pc(L.share.plant)}`, L.share.light > .0005 && `lights ${(L.share.light * 100).toFixed(1)}%`].filter(Boolean);
+  $('lifeNote').textContent = `Found ${found.length ? found.join(', ') : 'nothing to animate in the picture'}${L.night ? ', a night sky' : ''}. Auto weather here: ${WNAME[L.weather].toLowerCase()}.`;
+}
+
 /* ---------- layers + report ---------- */
 function layersUI() {
   for (const l of S.list) if (!(l.id in on)) on[l.id] = true;
@@ -171,7 +184,7 @@ async function rebuild() {
   if (!src) return;
   const mine = ++busy;
   status.hidden = false; status.textContent = 'Building…';
-  await new Promise(r => requestAnimationFrame(() => setTimeout(r)));
+  await new Promise(r => setTimeout(r, 20));   // let "Building…" paint; no rAF, so a hidden tab still builds
   if (mine !== busy) return;
   try {
     let depth = null;
@@ -183,7 +196,7 @@ async function rebuild() {
     S = buildStage(src.img, { preset: lab.preset, dither: lab.dither, colors: lab.colors ?? undefined, bands: lab.bands, depth, override: src.override });
     cv.width = scratch.width = S.G.W; cv.height = scratch.height = S.G.H;
     cv.style.aspectRatio = `${S.G.W} / ${S.G.H}`;
-    report(); layersUI(); drawEditor(); brushUI();
+    report(); layersUI(); drawEditor(); brushUI(); lifeNote();
     if (M && M.G.W === S.G.W && M.G.H === S.G.H) M.colors = fighterColors(S.pal); else M = makeMatch(S);
     status.hidden = true;
   } catch (e) {
@@ -319,12 +332,20 @@ function frame(now) {
   if (anim) t += dt;
   if (S && fight && M) {
     const inp = input(now);
-    if (anim) { const target = tick(M, inp, dt) / S.G.CAM; camN += (target - camN) * Math.min(1, dt * 6); }
+    if (anim) {
+      const hits = M.sparks.length, target = tick(M, inp, dt) / S.G.CAM;
+      camN += (target - camN) * Math.min(1, dt * 6);
+      if (M.sparks.length > hits) S.cheer = 1.2;
+    }
   } else {
     if (auto && anim) { autoT += dt; camN = .5 - Math.sin(autoT * .32) * .49; }
     if (hold) camN = Math.max(0, Math.min(1, camN + hold * .35 * dt));
   }
-  if (S) { curCam = Math.round(camN * S.G.CAM); present(g, S, curCam, t, on, split, scratch, hooks); }
+  if (S) {
+    if (S.cheer > 0) S.cheer -= dt;
+    curCam = Math.round(camN * S.G.CAM);
+    present(g, S, curCam, t, on, split, scratch, hooks, { life: lab.life, weather: lab.weather });
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
