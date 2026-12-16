@@ -2,12 +2,12 @@
 //
 // A pixel joins the sky when it is close to the neighbour it was reached from
 // (smooth gradients pass, edges stop it) and not too far from the top-edge
-// colour. Small non-sky islands (text overlays, birds, cloud specks) are
+// colour, or when the step is so small that it can only be a long gradient. Small non-sky islands (text overlays, birds, cloud specks) are
 // absorbed. When the top edge is busy texture, the image has no sky.
 
 const median = a => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
 
-export function skyMask(img, { maxY = .72, local = 24, global = 150, near = 30, island = .015 } = {}) {
+export function skyMask(img, { maxY = .72, local = 24, global = 150, near = 30, island = .015, smooth = .2 } = {}) {
   const { w, h, d } = img, N = w * h, m = new Uint8Array(N);
   const df = (i, j) => Math.abs(d[i * 4] - d[j * 4]) + Math.abs(d[i * 4 + 1] - d[j * 4 + 1]) + Math.abs(d[i * 4 + 2] - d[j * 4 + 2]);
 
@@ -28,7 +28,10 @@ export function skyMask(img, { maxY = .72, local = 24, global = 150, near = 30, 
     const nb = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < yMax ? i + w : -1];
     for (const j of nb) {
       if (j < 0 || m[j]) continue;
-      if ((df(i, j) < local && dTop(j) < global) || dTop(j) < near) { m[j] = 1; q[qt++] = j; }
+      const e = df(i, j);
+      // close to its neighbour and to the top colour; or a very smooth step (long
+      // gradients such as sunsets); or near the top colour without crossing an edge
+      if ((e < local && dTop(j) < global) || e < local * smooth || (dTop(j) < near && e < local * 2)) { m[j] = 1; q[qt++] = j; }
     }
   }
 

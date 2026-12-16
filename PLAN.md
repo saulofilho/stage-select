@@ -177,12 +177,31 @@ plateia), pronto para ver, gravar como GIF ou levar para um engine.
   navegador, 6 imagens × 6 presets × 2 novos gêneros × 4 posições (288
   quadros) sem erro e todos na paleta; diferença na emenda do mesmo tamanho que
   entre colunas vizinhas quaisquer.
+- **Fase 6 — feita.** Exportação: GIF (codificador próprio com a paleta do
+  palco, sem pontilhado extra) e vídeo WebM gravados do que está na tela, de 1×
+  a 4×; pacote .zip com cada camada em PNG (camadas animadas como folhas de
+  quadros), `stage.json`, cena do Godot 4.3+ (`Parallax2D`), cena do Phaser 3 e
+  o HTML único; o chão em line-scroll vira faixas finas, cada uma com seu fator.
+  Lançamento: três imagens de exemplo pintadas por código (`examples/`, lago,
+  porto à noite, ruínas ao pôr do sol), que exercitam água, luzes, capim e céu
+  quente; README com capturas dos três gêneros; site estático pronto para o
+  GitHub Pages (branch `main`, pasta raiz). Ajustes que os exemplos pediram:
+  céu em degradê longo (pôr do sol) agora entra inteiro, cor perto do topo não
+  atravessa borda forte, e capim por textura precisa não ser escuro. Verificado:
+  48 testes em Node (GIF ida e volta com paletas de 2 a 64 cores, ZIP aberto pelo
+  `unzip` do sistema, CRC); o navegador decodifica o GIF com 0 pixels
+  diferentes e lê os 4 quadros; o Godot 4.7 carrega a cena exportada com os
+  fatores, repetições e a animação certos; o HTML único toca sozinho só com as
+  cores da paleta; 9 imagens × 6 presets × 3 gêneros (162 quadros) e 36
+  pacotes sem erro, todos na paleta. O Phaser não foi testado num jogo de verdade.
 - Limites conhecidos: nuvem clara colada na borda fica como parte da imagem;
   chão é sempre de lajes; processamento ainda na thread principal;
   no preset Mega Drive a grade de 9 bits junta cores e sobram 10–15 das 24 pedidas;
   a profundidade rápida erra objetos altos e próximos (o capim da foto noturna),
   o modo IA acerta; os lutadores não têm defesa nem golpes especiais (são só
-  para sentir a escala); mar calmo e liso não é reconhecido como água; no shmup a foto continua vista
+  para sentir a escala); mar calmo e liso não é reconhecido como água; prédios tão escuros quanto o
+  topo do céu noturno viram céu; GIFs ficam grandes (~1,4 MB por segundo a 2×);
+  clima, plateia e personagens não vão para o pacote de camadas; no shmup a foto continua vista
   de lado (não vira vista de cima) e a repetição vertical é visível; textura
   vertical de rocha às vezes balança como planta; o preenchimento é liso, sem textura, e aparece quando a
   câmera revela muito; o modelo roda na thread principal (a página para ~2 s).

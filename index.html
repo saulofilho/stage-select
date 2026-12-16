@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>STAGE SELECT</title>
-<meta name="claude:search" content="STAGE SELECT turns any image into a pixel-art game stage: a fighting-game arena, an endless side-scroller or an upright vertical shooter. Drop or paste a picture and it is cropped to the resolution of a chosen hardware style (arcade, 16-bit consoles, a 4-green handheld), reduced to one palette taken from it with ordered or diffusion dithering, cut into depth layers (fast estimate or an in-browser AI depth model, fixable with a brush), split into sky, image, floor and frame layers that scroll at different speeds, and brought to life on its own: water shimmers by palette cycling, plants sway, lights flicker, a weather suited to the scene falls, and the crowd cheers at hits. Two original test fighters walk, jump, punch and kick on it with a following camera and a HUD, to feel the stage's scale. Runs in the browser; the image never leaves the machine.">
+<meta name="claude:search" content="STAGE SELECT turns any image into a pixel-art game stage: a fighting-game arena, an endless side-scroller or an upright vertical shooter. Drop or paste a picture and it is cropped to the resolution of a chosen hardware style (arcade, 16-bit consoles, a 4-green handheld), reduced to one palette taken from it with ordered or diffusion dithering, cut into depth layers (fast estimate or an in-browser AI depth model, fixable with a brush), split into sky, image, floor and frame layers that scroll at different speeds, and brought to life on its own: water shimmers by palette cycling, plants sway, lights flicker, a weather suited to the scene falls, and the crowd cheers at hits. Two original test fighters walk, jump, punch and kick on it with a following camera and a HUD, to feel the stage's scale. Exports a GIF or WebM of the stage, a zip of PNG layers with a JSON description, a Godot 4 scene and a Phaser 3 scene, or one self-contained HTML player. Three painted example pictures ship with it. Runs in the browser; the image never leaves the machine.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Work+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -109,6 +109,18 @@ dt{color:var(--dim)}dd{margin:0}
       <h2>Genre</h2>
       <div class="row"><span class="lbl">Template</span><div class="seg" id="genre"></div></div>
       <p class="pnote" id="genreNote"></p>
+    </section>
+    <section class="lab" aria-label="Export">
+      <h2>Export</h2>
+      <div class="row"><span class="lbl">Record</span><div class="seg">
+        <button id="exGif">GIF</button><button id="exWebm">WebM video</button>
+      </div></div>
+      <div class="row"><span class="lbl">Length</span><div class="seg" id="exSecs"></div></div>
+      <div class="row"><span class="lbl">Scale</span><div class="seg" id="exScale"></div></div>
+      <div class="row"><span class="lbl">Layers</span><div class="seg">
+        <button id="exPack">Layers + engines (.zip)</button><button id="exHtml">Single HTML</button>
+      </div></div>
+      <p class="pnote" id="exNote">GIF and video record what the stage shows now, fighters and weather included. The .zip holds every layer as a PNG with a JSON description, a Godot 4 scene, a Phaser 3 scene and the single HTML player.</p>
     </section>
     <section class="lab" aria-label="Pixel lab">
       <h2>Pixel lab</h2>

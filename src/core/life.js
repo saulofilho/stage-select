@@ -42,8 +42,8 @@ function texture(img, r = 2) {
  * Water: not warm, below the horizon, with sideways ripples (texture far
  * stronger down than across: haze is flat, grass and rock are not sideways)
  * and many light/dark rows on top of each other (a ridge is one edge).
- * Plant: green and textured, or (any colour) grass-like: blades make the
- * texture far stronger across than down. Light: small spots much brighter
+ * Plant: green and textured, or (any colour, not dark) grass-like: blades
+ * make the texture far stronger across than down. Light: small spots much brighter
  * than their surroundings.
  */
 export function classify(img, keep, horizon = 0) {
@@ -55,7 +55,7 @@ export function classify(img, keep, horizon = 0) {
     if (L[i] > 185 && L[i] - M[i] > 80 && r >= b) cls[i] = LIGHT;
     // water: ripples run sideways, so brightness changes far more down than across
     else if (y >= horizon && L[i] > 30 && b >= r - 4 && AN[i] > 1.6 && GY[i] > 3 && RP[i] > .14) cls[i] = WATER;
-    else if ((g >= r - 2 && g > b + 10 && sat > 14 && T[i] > 14) || (y > h * .4 && AN[i] < .6 && T[i] > 18)) cls[i] = PLANT;
+    else if ((g >= r - 2 && g > b + 10 && sat > 14 && T[i] > 14) || (y > h * .4 && AN[i] < .6 && T[i] > 18 && M[i] > 45)) cls[i] = PLANT;
   }
   // majority filter for water and plants (lights stay small on purpose)
   const out = cls.slice();

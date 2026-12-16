@@ -14,19 +14,25 @@ import { PRESETS, DITHERS, presetById } from './core/presets.js';
 import { GENRES, makeShip, stepShip, runnerCam, runnerAuto } from './core/scroll.js';
 import { makeFighter, step, arena } from './core/fight.js';
 import { drawRunner, drawShmup, drawRunnerChar, drawShip } from './genres.js';
+import { recordGIF, recordWebM, exportPack, standaloneHTML, download } from './export.js';
 
 const $ = id => document.getElementById(id);
 const cv = $('stage'), g = cv.getContext('2d', { willReadFrequently: true });
 const scratch = document.createElement('canvas');
 const status = $('status');
 
+// examples/ ships with the site (painted by tools/make-examples.mjs); samples/
+// is local only and its tiles vanish when the files are not there.
 const SAMPLES = [
-  ['moss-tower', 'Moss tower'],
-  ['catalina-coast', 'Coast'],
-  ['catalina-sunset', 'Sunset'],
-  ['big-sur-road', 'Road'],
-  ['big-sur-mountains', 'Mountains'],
-  ['big-sur-night-grasses', 'Night grass'],
+  ['examples/lake.png', 'Lake'],
+  ['examples/harbour.png', 'Harbour'],
+  ['examples/ruins.png', 'Ruins'],
+  ['samples/moss-tower.jpg', 'Moss tower'],
+  ['samples/catalina-coast.jpg', 'Coast'],
+  ['samples/catalina-sunset.jpg', 'Sunset'],
+  ['samples/big-sur-road.jpg', 'Road'],
+  ['samples/big-sur-mountains.jpg', 'Mountains'],
+  ['samples/big-sur-night-grasses.jpg', 'Night grass'],
 ];
 
 /* ---------- lab settings, remembered in this browser ---------- */
@@ -243,12 +249,12 @@ addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classLi
 addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drag'); useFile(e.dataTransfer.files[0]); });
 
 const tiles = $('tiles');
-const loaded = SAMPLES.map(([id, label]) => {
+const loaded = SAMPLES.map(([path, label]) => {
   const b = document.createElement('button');
   b.className = 'tile'; b.innerHTML = '<div class="up"></div><span></span>';
   b.querySelector('span').textContent = label;
   tiles.append(b);
-  return loadImg(`samples/${id}.jpg`).then(img => {
+  return loadImg(path).then(img => {
     thumb(b, img, label);
     b.onclick = () => use(img, label, b);
     return [img, label, b];
@@ -259,6 +265,32 @@ Promise.all(loaded).then(r => {
   if (f && !src) use(...f);
   else if (!src) status.textContent = 'Drop or paste an image';
 });
+
+/* ---------- export ---------- */
+let exSecs = 3, exScale = 2;
+seg($('exSecs'), [2, 3, 5, 8].map(v => ({ id: String(v), name: `${v} s` })), String(exSecs), id => { exSecs = +id; pressAll($('exSecs'), id); });
+seg($('exScale'), [1, 2, 3, 4].map(v => ({ id: String(v), name: `${v}×` })), String(exScale), id => { exScale = +id; pressAll($('exScale'), id); });
+const exBtns = ['exGif', 'exWebm', 'exPack', 'exHtml'];
+const fileBase = () => `stage-${(src?.name || 'image').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${lab.preset}-${lab.genre}`;
+async function exporting(label, job) {
+  if (!S) return;
+  exBtns.forEach(id => $(id).disabled = true);
+  const note = $('exNote'), keep = note.textContent;
+  try { note.textContent = label + '…'; await job(p => note.textContent = `${label}… ${Math.round(p * 100)}%`); note.textContent = keep; }
+  catch (e) { console.error(e); note.textContent = `Could not export: ${e.message}`; }
+  finally { exBtns.forEach(id => $(id).disabled = false); }
+}
+$('exGif').onclick = () => exporting('Recording GIF', async tick => {
+  if (!anim) $('anim').click();
+  const bytes = await recordGIF(cv, S.pal, { seconds: exSecs, fps: 15, k: exScale, onTick: tick });
+  download(bytes, fileBase() + '.gif', 'image/gif');
+});
+$('exWebm').onclick = () => exporting('Recording video', async tick => {
+  if (!anim) $('anim').click();
+  download(await recordWebM(cv, { seconds: exSecs, k: Math.max(2, exScale), onTick: tick }), fileBase() + '.webm', 'video/webm');
+});
+$('exPack').onclick = () => exporting('Packing layers', async () => download(await exportPack(S, lab.genre), fileBase() + '.zip', 'application/zip'));
+$('exHtml').onclick = () => exporting('Writing HTML', async () => download(await standaloneHTML(S, lab.genre), fileBase() + '.html', 'text/html'));
 
 /* ---------- genre ---------- */
 let runP = makeFighter(0, 1), runCam = 0, ship = null, scrollPos = 0;
