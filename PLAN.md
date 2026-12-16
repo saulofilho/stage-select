@@ -116,8 +116,19 @@ plateia), pronto para ver, gravar como GIF ou levar para um engine.
   Mudanças em relação ao protótipo: céu achado por crescimento de região (funciona
   à noite), laterais feitas espelhando a própria imagem em vez de pintura procedural,
   rampas de cor tiradas das bordas e da base da imagem.
+- **Fase 1 — feita.** Laboratório de pixel: 6 presets (Free, CPS-1, Neo Geo, SNES,
+  Mega Drive, Game Boy) com resolução, profundidade de cor por canal e número de
+  cores; pontilhado nenhum / ordenado / difusão (Floyd–Steinberg); controle de
+  cores (2–64); comparação cor real × console com divisória arrastável; escolhas
+  lembradas no navegador. Mudança de arquitetura: as camadas são montadas em cor
+  real, uma **paleta única** sai de dois quadros de referência, cada camada é
+  quantizada com o pontilhado preso a ela, e todo quadro final é remapeado para
+  a paleta. Verificado: nas 36 combinações (6 imagens × 6 presets) todo pixel da
+  tela está na paleta e na grade de bits do hardware; 20–230 ms por montagem.
+  Os presets imitam o visual de cada máquina, não são emulação exata.
 - Limites conhecidos: nuvem clara colada na borda fica como parte da imagem;
-  chão é sempre de lajes; processamento ainda na thread principal.
+  chão é sempre de lajes; processamento ainda na thread principal;
+  no preset Mega Drive a grade de 9 bits junta cores e sobram 10–15 das 24 pedidas.
 
 ## Opções de nome
 

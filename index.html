@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>STAGE SELECT</title>
-<meta name="claude:search" content="STAGE SELECT turns any image into a pixel-art fighting-game stage. Drop or paste a picture and it is cropped to arcade resolution, reduced to a palette taken from it, split into sky, image, floor and frame layers that scroll at different speeds, and brought to life with a crowd, clouds and drifting motes. Runs in the browser; the image never leaves the machine.">
+<meta name="claude:search" content="STAGE SELECT turns any image into a pixel-art fighting-game stage. Drop or paste a picture and it is cropped to the resolution of a chosen hardware style (arcade, 16-bit consoles, a 4-green handheld), reduced to one palette taken from it with ordered or diffusion dithering, split into sky, image, floor and frame layers that scroll at different speeds, and brought to life with a crowd, clouds and drifting motes. Runs in the browser; the image never leaves the machine.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Work+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -28,6 +28,18 @@ button:hover{border-color:var(--dim)}
 button:focus-visible,.tile:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#170f1f}
 .hint{font-size:14px;color:var(--dim)}
+.lab{margin-top:22px;padding:16px;background:var(--panel);border:2px solid var(--line);border-radius:6px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0}
+.lbl{width:6.5em;font-size:15px;color:var(--dim)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.seg button{font-size:10px;padding:0 10px}
+.pnote{margin:0 0 6px 6.5em;padding-left:12px;font-size:14px;color:var(--dim)}
+@media(max-width:600px){.pnote{margin-left:0;padding-left:0}}
+input[type=range]{flex:1;min-width:140px;height:44px;accent-color:var(--hot)}
+output{font:12px "Press Start 2P",monospace;width:3em;text-align:right}
+.splitrow[hidden]{display:none}
+.splitrow{display:flex;align-items:center;gap:12px;margin-top:8px;font-size:14px;color:var(--dim)}
+input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(max-width:900px){.tiles{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
 .tile{position:relative;display:block;padding:0;border:3px solid var(--line);background:var(--panel);border-radius:4px;cursor:pointer;color:var(--ink);text-align:left;min-height:0}
@@ -73,8 +85,17 @@ dt{color:var(--dim)}dd{margin:0}
       <button id="right" aria-label="Camera right">▶</button>
       <button id="auto" aria-pressed="true">Auto camera</button>
       <button id="anim" aria-pressed="true">Animate</button>
+      <button id="compare" aria-pressed="false">Compare</button>
       <span class="hint">Arrow keys or drag the stage to move the camera.</span>
     </div>
+    <label class="splitrow" id="splitRow" hidden><span>True colour ◀▶ console</span><input type="range" id="split" min="1" max="99" value="50"></label>
+    <section class="lab" aria-label="Pixel lab">
+      <h2>Pixel lab</h2>
+      <div class="row"><span class="lbl">Hardware</span><div class="seg" id="presets"></div></div>
+      <p class="pnote" id="presetNote"></p>
+      <div class="row"><span class="lbl">Dither</span><div class="seg" id="dithers"></div></div>
+      <div class="row"><label class="lbl" for="colors">Colours</label><input type="range" id="colors" min="2" max="64" step="1"><output id="colorsOut" for="colors"></output></div>
+    </section>
   </div>
   <section aria-label="Choose an image">
     <h2>Choose your stage</h2>

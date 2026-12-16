@@ -1,11 +1,14 @@
-// UI: picking images, camera, layer toggles, report.
+// UI: picking images, the pixel lab (preset, dither, colours, compare),
+// camera, layer toggles and the report.
 
-import { buildStage, LAYERS, W, CAM } from './stage.js';
-import { draw } from './render.js';
+import { buildStage, LAYERS } from './stage.js';
+import { present } from './render.js';
 import { hex } from './core/color.js';
+import { PRESETS, DITHERS, presetById } from './core/presets.js';
 
 const $ = id => document.getElementById(id);
-const cv = $('stage'), g = cv.getContext('2d');
+const cv = $('stage'), g = cv.getContext('2d', { willReadFrequently: true });
+const scratch = document.createElement('canvas');
 const status = $('status');
 
 const SAMPLES = [
@@ -17,21 +20,59 @@ const SAMPLES = [
   ['big-sur-night-grasses', 'Night grass'],
 ];
 
-let S = null, cam = CAM / 2, t = 0, autoT = 0, last = 0, hold = 0, drag = null;
+/* ---------- lab settings, remembered in this browser ---------- */
+const KEY = 'stage-select:lab';
+let lab = { preset: 'cps', dither: 'bayer', colors: null };
+try { lab = { ...lab, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(lab)); } catch { } };
+
+let S = null, src = null, camN = .5, t = 0, autoT = 0, last = 0, hold = 0, drag = null, split = 0;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let auto = !reduce, anim = !reduce;
 const on = Object.fromEntries(LAYERS.map(l => [l.id, true]));
+
+/* ---------- lab controls ---------- */
+const seg = (el, items, cur, pick) => {
+  el.innerHTML = items.map(i => `<button data-id="${i.id}" aria-pressed="${i.id === cur}">${i.name}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (b) pick(b.dataset.id); };
+};
+const pressAll = (el, id) => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id));
+
+seg($('presets'), PRESETS, lab.preset, id => { lab.preset = id; lab.colors = null; pressAll($('presets'), id); syncColors(); save(); rebuild(); });
+seg($('dithers'), DITHERS, lab.dither, id => { lab.dither = id; pressAll($('dithers'), id); save(); rebuild(); });
+
+function syncColors() {
+  const P = presetById(lab.preset), r = $('colors');
+  r.disabled = !!P.fixed;
+  r.value = P.fixed ? P.fixed.length : lab.colors ?? P.colors;
+  $('colorsOut').textContent = r.value;
+  $('presetNote').textContent = P.note;
+}
+$('colors').oninput = e => { $('colorsOut').textContent = e.target.value; };
+$('colors').onchange = e => { lab.colors = +e.target.value; save(); rebuild(); };
+syncColors();
+
+$('compare').onclick = () => {
+  split = split ? 0 : .5;
+  $('compare').setAttribute('aria-pressed', !!split);
+  $('splitRow').hidden = !split;
+  $('split').value = 50;
+};
+$('split').oninput = e => { split = Math.max(.01, e.target.value / 100); };
 
 /* ---------- layers + report ---------- */
 $('layers').innerHTML = LAYERS.map(l => `<label class="layer"><input type="checkbox" checked data-id="${l.id}"><span class="box"></span><span>${l.name}</span><span class="track"><i style="width:${l.f / 1.3 * 100}%"></i></span><span class="num">${l.id === 'floor' ? '0.6–1' : l.f}×</span></label>`).join('');
 $('layers').addEventListener('change', e => { const id = e.target.dataset.id; if (id) on[id] = e.target.checked; });
 
-function report(name) {
+const depth = b => b >= 8 ? '24-bit' : `${b * 3}-bit (${(2 ** (b * 3)).toLocaleString('en')} colours)`;
+function report() {
   $('swatches').innerHTML = S.pal.map(c => `<i style="background:${hex(c)}" title="${hex(c)}"></i>`).join('');
   const rows = [
-    ['Image', name],
-    ['Sky', S.sky.hasSky ? `found, ${Math.round(S.sky.frac * 100)}% of the frame` : 'none found, so the image fills the stage'],
-    ['Colours', `${S.pal.length}`],
+    ['Image', src.name],
+    ['Screen', `${S.G.W} × ${S.G.H}`],
+    ['Colour depth', S.P.fixed ? 'fixed palette' : depth(S.P.bits)],
+    ['On screen', `${S.pal.length} colours`],
+    ['Sky', S.sky.hasSky ? `found, ${Math.round(S.sky.frac * 100)}% of the frame` : 'none, the image fills the stage'],
     ['Built in', `${S.ms} ms`],
   ];
   const dl = $('report'); dl.textContent = '';
@@ -41,16 +82,19 @@ function report(name) {
   }
 }
 
-/* ---------- loading ---------- */
-const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
-
-async function use(img, name, tile) {
+/* ---------- building ---------- */
+let busy = 0;
+async function rebuild() {
+  if (!src) return;
+  const mine = ++busy;
   status.hidden = false; status.textContent = 'Building…';
   await new Promise(r => requestAnimationFrame(() => setTimeout(r)));
+  if (mine !== busy) return;
   try {
-    S = buildStage(img);
-    report(name);
-    document.querySelectorAll('.tile').forEach(b => b.setAttribute('aria-current', b === tile));
+    S = buildStage(src.img, { preset: lab.preset, dither: lab.dither, colors: lab.colors ?? undefined });
+    cv.width = scratch.width = S.G.W; cv.height = scratch.height = S.G.H;
+    cv.style.aspectRatio = `${S.G.W} / ${S.G.H}`;
+    report();
     status.hidden = true;
   } catch (e) {
     console.error(e);
@@ -58,15 +102,23 @@ async function use(img, name, tile) {
   }
 }
 
+async function use(img, name, tile) {
+  src = { img, name };
+  document.querySelectorAll('.tile').forEach(b => b.setAttribute('aria-current', b === tile));
+  await rebuild();
+}
+
+const loadImg = s => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = s; });
+
 async function useFile(f) {
   if (!f || !f.type.startsWith('image/')) return;
   const url = URL.createObjectURL(f);
   try {
     const img = await loadImg(url);
     thumb($('upload'), img, f.name);
+    $('upload').onclick = () => $('file').click();
     await use(img, f.name, $('upload'));
   } catch { status.hidden = false; status.textContent = 'Could not read that file'; }
-  finally { URL.revokeObjectURL(url); }
 }
 
 function thumb(tile, img, label) {
@@ -74,7 +126,7 @@ function thumb(tile, img, label) {
   const x = c.getContext('2d'), sw = img.naturalWidth, sh = img.naturalHeight;
   let cw = sw, ch = sw * 40 / 64; if (ch > sh) { ch = sh; cw = sh * 64 / 40; }
   x.drawImage(img, (sw - cw) / 2, (sh - ch) * .4, cw, ch, 0, 0, 64, 40);
-  const old = tile.querySelector('canvas,.up'); old.replaceWith(c);
+  tile.querySelector('canvas,.up').replaceWith(c);
   tile.querySelector('span').textContent = label;
 }
 
@@ -97,9 +149,11 @@ const loaded = SAMPLES.map(([id, label]) => {
     return [img, label, b];
   }).catch(() => { b.remove(); return null; });
 });
-// open on the first sample in list order that loads
-Promise.all(loaded).then(r => { const f = r.find(Boolean); if (f && !S) use(...f); });
-setTimeout(() => { if (!S) status.textContent = 'Drop or paste an image'; }, 2500);
+Promise.all(loaded).then(r => {
+  const f = r.find(Boolean);
+  if (f && !src) use(...f);
+  else if (!src) status.textContent = 'Drop or paste an image';
+});
 
 /* ---------- camera + input ---------- */
 const press = (id, v) => $(id).setAttribute('aria-pressed', v);
@@ -119,8 +173,11 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { hold = e.key === 'ArrowLeft' ? -1 : 1; setAuto(false); e.preventDefault(); }
 });
 addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') hold = 0; });
-cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, c: cam }; setAuto(false); cv.setPointerCapture(e.pointerId); });
-cv.addEventListener('pointermove', e => { if (drag) cam = Math.max(0, Math.min(CAM, drag.c - (e.clientX - drag.x) * W / cv.clientWidth)); });
+cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, c: camN }; setAuto(false); cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => {
+  if (!drag || !S) return;
+  camN = Math.max(0, Math.min(1, drag.c - (e.clientX - drag.x) * S.G.W / cv.clientWidth / S.G.CAM));
+});
 cv.addEventListener('pointerup', () => drag = null);
 cv.addEventListener('pointercancel', () => drag = null);
 
@@ -128,9 +185,9 @@ cv.addEventListener('pointercancel', () => drag = null);
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
   if (anim) t += dt;
-  if (auto && anim) { autoT += dt; cam = CAM / 2 - Math.sin(autoT * .32) * CAM / 2 * .98; }
-  if (hold) cam = Math.max(0, Math.min(CAM, cam + hold * 90 * dt));
-  if (S) draw(g, S, cam, t, on);
+  if (auto && anim) { autoT += dt; camN = .5 - Math.sin(autoT * .32) * .49; }
+  if (hold) camN = Math.max(0, Math.min(1, camN + hold * .35 * dt));
+  if (S) present(g, S, Math.round(camN * S.G.CAM), t, on, split, scratch);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
